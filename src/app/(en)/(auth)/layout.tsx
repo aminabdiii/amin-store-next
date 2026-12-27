@@ -1,16 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import AuthGate from "@/ui/AuthGate";
-import PageLoader from "@/ui/PageLoader";
+import AuthLayout from "@/ui/AuthLayout";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <main id="main-content">
-      <Suspense fallback={<PageLoader />}>
-        <AuthGate mode="guest">{children}</AuthGate>
-      </Suspense>
-    </main>
-  );
+export default function EnglishAuthLayout({ children }: { children: React.ReactNode }) {
+  return <AuthLayout locale="en">{children}</AuthLayout>;
 }

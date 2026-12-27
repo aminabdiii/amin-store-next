@@ -3,7 +3,9 @@ import { insertUserPurchases } from "../../services/purchasesApi";
 import { finishCheckout } from "../../utils/checkout";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
-export function useInsertUserPurchases() {
+import { purchasesPath } from "../../routing/paths";
+
+export function useInsertUserPurchases(locale) {
   const router = useRouter();
   const client = useQueryClient();
   const { mutate: insertPurchases, isPending } = useMutation({
@@ -17,10 +19,10 @@ export function useInsertUserPurchases() {
           predicate: (query) => String(query.queryKey[0]).startsWith("product"),
         }),
       ]);
-      toast.success("Your order has been registered");
-      router.push("/userPanel/purchases");
+      toast.success(locale === "fa" ? "سفارش شما ثبت شد." : "Your order has been registered");
+      router.push(purchasesPath(locale));
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(locale === "fa" ? "ثبت سفارش انجام نشد. سبد خرید را بررسی کنید و دوباره تلاش کنید." : error.message),
   });
   return { insertPurchases, isPending };
 }

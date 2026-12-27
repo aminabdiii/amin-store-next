@@ -15,6 +15,7 @@ import { useInsertUserPurchases } from "./useInsertUserPurchases";
 import { useClearUserCart } from "./useClearUserCart";
 import { checkoutKey } from "../../utils/checkout";
 import { formatMoney } from "../../utils/money";
+import { catalogMoney } from "../products/catalog-copy";
 import TopBarTitle from "./TopBarTitle";
 import CounterSection from "../detailsProduct/CounterSection";
 import Image from "./Image";
@@ -25,7 +26,7 @@ import ProductTitleLink from "./ProductTitleLink";
 import CartSection from "./CartSection";
 import EmptyCart from "./EmptyCart";
 import { showDialog } from "../../ui/dialogs/dialogService";
-function Cart() {
+function Cart({ locale }) {
   const {
     cartProducts,
     isLoading,
@@ -39,10 +40,11 @@ function Cart() {
     refetch: refetchUser,
   } = useGetUser();
   const { removeFromCartById, isPending: removing } = useDeleteFromCart();
-  const { insertPurchases, isPending: checkingOut } = useInsertUserPurchases();
+  const { insertPurchases, isPending: checkingOut } = useInsertUserPurchases(locale);
   const { clearCart, isPending: clearing } = useClearUserCart();
-  if (userError) return <QueryError onRetry={refetchUser} />;
-  if (cartError) return <QueryError onRetry={refetchCart} />;
+  const persian = locale === "fa";
+  if (userError) return <QueryError onRetry={refetchUser} locale={locale} />;
+  if (cartError) return <QueryError onRetry={refetchCart} locale={locale} />;
   if (isLoading || gettingUser)
     return (
       <section className="mx-auto my-5 max-w-7xl p-3">
@@ -50,33 +52,35 @@ function Cart() {
       </section>
     );
   if (!user) return null;
-  if (!cartProducts) return <QueryError onRetry={refetchCart} />;
+  if (!cartProducts) return <QueryError onRetry={refetchCart} locale={locale} />;
   const { cartItems, total, requiresResolution, currency } = cartProducts;
   // Ambiguous migrated carts may have no canonical rows; show their resolution action first.
   if (requiresResolution)
     return (
       <section className="mx-auto my-5 max-w-7xl space-y-4 p-5">
         <p role="alert">
-          Some saved cart options could not be matched. Clear this cart and
-          select your items again before ordering.
+          {persian
+            ? "برخی از گزینه‌های ذخیره‌شده پیدا نشدند. پیش از سفارش، سبد خرید را خالی کنید و دوباره محصولات را انتخاب کنید."
+            : "Some saved cart options could not be matched. Clear this cart and select your items again before ordering."}
         </p>
         <Button
           onClick={() => clearCart()}
           disabled={clearing}
           variant="contained"
         >
-          Clear saved cart
+          {persian ? "خالی کردن سبد خرید" : "Clear saved cart"}
         </Button>
       </section>
     );
-  if (!cartItems.length) return <EmptyCart className="min-h-[35rem]" />;
+  if (!cartItems.length) return <EmptyCart className="min-h-[35rem]" locale={locale} />;
   function remove(variantId) {
     showDialog({
-      title: "Remove this item from your cart?",
+      title: persian ? "این محصول از سبد خرید حذف شود؟" : "Remove this item from your cart?",
       status: "warning",
       confirmation: true,
       destructive: true,
-      confirmLabel: "Remove",
+      confirmLabel: persian ? "حذف" : "Remove",
+      cancelLabel: persian ? "انصراف" : "Cancel",
     }).then((result) => {
       if (result) removeFromCartById({ variantId });
     });
@@ -86,7 +90,7 @@ function Cart() {
     <section className="mx-auto my-5 flex max-w-7xl flex-col gap-5 px-3 md:flex-row md:justify-between">
       <CartSection>
         <TopBarTitle
-          title="shopping cart"
+          title={persian ? "سبد خرید" : "shopping cart"}
           icon={<HiOutlineShoppingBag size={30} />}
         />
         <div className="flex min-h-[40vh] flex-col gap-3 divide-y border">
@@ -96,23 +100,25 @@ function Cart() {
                 <Image
                   src={item.imageUrl}
                   alt={item.title}
-                  path={productPath(item.productId)}
+                  path={productPath(item.productId, locale)}
                 />
                 <CounterSection
                   cartProducts={cartProducts}
                   variantId={item.variantId}
+                  locale={locale}
                 />
               </ImageContainer>
-              <div className="flex h-full flex-grow flex-col gap-3 pr-3">
+              <div className="flex h-full flex-grow flex-col gap-3 pe-3">
                 <ProductTitleLink
                   title={item.title}
-                  path={productPath(item.productId)}
+                  path={productPath(item.productId, locale)}
                 />
                 <PriceSection
                   quantity={item.quantity}
                   price={item.price}
                   netUnitPrice={item.netUnitPrice}
                   discount={item.discount}
+                  locale={locale}
                 />
                 <div className="text-sm">
                   {Object.entries(item.options).map(([name, value]) => (
@@ -122,12 +128,12 @@ function Cart() {
                   ))}
                 </div>
                 <p className="font-semibold">
-                  Line total: {formatMoney(item.lineTotal)} {currency}
+                  {persian ? `جمع محصول: ${catalogMoney(item.lineTotal, locale)}` : `Line total: ${formatMoney(item.lineTotal)} ${currency}`}
                 </p>
                 {!item.isAvailable && (
                   <p role="alert" className="text-red-600">
-                    This item is unavailable in the selected quantity. Reduce
-                    its quantity or remove it.
+                    {persian ? "این محصول به تعداد انتخاب‌شده موجود نیست. تعداد را کم کنید یا آن را حذف کنید."
+                      : "This item is unavailable in the selected quantity. Reduce its quantity or remove it."}
                   </p>
                 )}
                 <Button
@@ -139,7 +145,7 @@ function Cart() {
                   className="!mt-2 !self-end !font-montserrat"
                   startIcon={<HiTrash />}
                 >
-                  Delete
+                  {persian ? "حذف" : "Delete"}
                 </Button>
               </div>
             </ProductContainer>
@@ -148,19 +154,20 @@ function Cart() {
       </CartSection>
       <div className="sticky top-[100px] h-full basis-full md:basis-1/3 md:self-start">
         <TopBarTitle
-          title="Order information"
+          title={persian ? "اطلاعات سفارش" : "Order information"}
           icon={<HiOutlineCreditCard size={30} />}
         />
         <div className="border px-3 py-5">
           <div className="flex items-center justify-between text-gray-950">
-            <h4 className="text-xl font-semibold">Total</h4>
+            <h4 className="text-xl font-semibold">{persian ? "مبلغ کل" : "Total"}</h4>
             <span className="flex items-center gap-1 text-2xl font-bold">
-              {formatMoney(total)}
-              <FaDollarSign size={18} />
+              {persian ? catalogMoney(total, locale) : formatMoney(total)}
+              {!persian && <FaDollarSign size={18} />}
             </span>
           </div>
           <p className="mt-3 text-sm text-neutral-500">
-            {currency} · Discounts included. Payment has not been collected.
+            {persian ? "تخفیف‌ها اعمال شده‌اند. مبلغی دریافت نشده است."
+              : `${currency} · Discounts included. Payment has not been collected.`}
           </p>
           <Button
             onClick={() =>
@@ -173,7 +180,7 @@ function Cart() {
             variant="contained"
             className="!mt-5 w-full !rounded-full !bg-green-400 !font-montserrat"
           >
-            {checkingOut ? "Placing order…" : "Complete Purchase"}
+            {checkingOut ? (persian ? "در حال ثبت سفارش…" : "Placing order…") : (persian ? "ثبت سفارش" : "Complete Purchase")}
           </Button>
         </div>
       </div>

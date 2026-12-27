@@ -2,8 +2,8 @@
 
 import SignIn from "../features/signOrLoginPage/SignIn";
 
-function SignInPage() {
-  return <SignIn />;
+function SignInPage({ locale = "en" }) {
+  return <SignIn locale={locale} />;
 }
 
 export default SignInPage;

@@ -26,6 +26,14 @@ test("renders catalog, product, article and metadata without JavaScript", async 
   await expect(page.getByRole("heading", { name: "Studio Headphones" })).toBeVisible();
   await expect(page).toHaveTitle("Studio Headphones | AMiN STORE");
   await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", `${baseURL}/products/1`);
+  await expect(page.locator("link[rel=alternate][hreflang=fa]")).toHaveAttribute("href", `${baseURL}/fa/products/1`);
+  await page.getByRole("link", { name: "فارسی", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fa");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("heading", { name: "Studio Headphones" })).toBeVisible();
+  await expect(page.getByText("۴۴٫۹۶ دلار", { exact: true })).toBeVisible();
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", `${baseURL}/fa/products/1`);
+  await expect(page.locator("link[rel=alternate][hreflang=en]")).toHaveAttribute("href", `${baseURL}/products/1`);
   await page.goto("/articles/1");
   await expect(page.getByText("Find your fit.")).toBeVisible();
   await expect(page).toHaveTitle("Choosing headphones | AMiN STORE");
@@ -33,6 +41,9 @@ test("renders catalog, product, article and metadata without JavaScript", async 
 
   const product = await request.get("/products/99999");
   expect(product.status()).toBe(404);
+  const persianProduct = await request.get("/fa/products/99999");
+  expect(persianProduct.status()).toBe(404);
+  expect(await persianProduct.text()).toContain("صفحه پیدا نشد");
   const article = await request.get("/articles/99999");
   expect(article.status()).toBe(404);
   const legacy = await request.get("/DetailsProduct?productId=1&s=studio", { maxRedirects: 0 });
@@ -46,6 +57,7 @@ test("renders catalog, product, article and metadata without JavaScript", async 
   const sitemap = await request.get("/sitemap.xml");
   await expect(sitemap).toBeOK();
   expect(await sitemap.text()).toContain(`<loc>${baseURL}/fa/products</loc>`);
+  expect(await sitemap.text()).toContain(`<loc>${baseURL}/fa/products/1</loc>`);
 });
 
 test("switches the catalog language without losing the category or active filters", async ({ page, baseURL }) => {
@@ -300,6 +312,103 @@ test("filters by payable price, returns after login and places an order for a se
   expect((await page.request.post("/api/store/cart/items", {
     headers: { origin: "https://example.test" }, data: { variantId: 41, quantity: 1 },
   })).status()).toBe(403);
+});
+
+test("keeps the filtered catalog, variant and purchase in the selected language", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const catalog = "/fa/products/category/audio?min-price=44.96&max-price=44.96&available-products=true";
+  await page.goto(catalog);
+  const product = page.getByRole("region", { name: "نتایج محصولات" })
+    .getByRole("link", { name: /Studio Headphones/ });
+  await product.click();
+  await expect(page).toHaveURL(/\/fa\/products\/1$/);
+  await page.goBack();
+  await expect(page).toHaveURL(`${baseURL}${catalog}`);
+  await expect(product).toBeVisible();
+  await product.click();
+
+  const color = page.getByRole("combobox", { name: "color" });
+  await color.click();
+  await page.getByRole("option", { name: "White" }).click();
+  await expect(page.getByText("این گزینه موجود نیست.")).toBeVisible();
+  await page.getByRole("link", { name: "English", exact: true }).click();
+  await expect(page).toHaveURL(/\/products\/1\?option-1=White$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByText("This option is out of stock.")).toBeVisible();
+  await page.getByRole("link", { name: "فارسی", exact: true }).click();
+  await expect(page).toHaveURL(/\/fa\/products\/1\?option-1=White$/);
+
+  await page.getByRole("link", { name: "ابتدا وارد شوید" }).click();
+  await expect(page).toHaveURL(/\/fa\/login\?returnTo=%2Ffa%2Fproducts%2F1%3Foption-1%3DWhite$/);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await page.getByRole("textbox", { name: "نشانی ایمیل" }).fill("customer@example.test");
+  await page.getByLabel("رمز عبور", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "ورود", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "باشه" }).click();
+  await expect(page).toHaveURL(/\/fa\/products\/1\?option-1=White$/);
+  const add = page.getByRole("button", { name: "افزودن به سبد" });
+  await expect(add).toBeDisabled();
+  await color.click();
+  await page.getByRole("option", { name: "Black" }).click();
+  const addRequest = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/cart/items"));
+  await add.click();
+  expect((await addRequest).postDataJSON()).toEqual({ variantId: 41, quantity: 1 });
+  await expect(page.getByRole("button", { name: "افزایش تعداد" })).toBeVisible();
+  await page.getByRole("link", { name: "سبد خرید", exact: true }).click();
+  await expect(page).toHaveURL(/\/fa\/cart$/);
+  await expect(page.getByText("جمع محصول: ۴۴٫۹۶ دلار")).toBeVisible();
+  await page.getByRole("link", { name: "English", exact: true }).click();
+  await expect(page).toHaveURL(/\/cart$/);
+  await expect(page.getByText("Line total: 44.96 USD")).toBeVisible();
+  await page.getByRole("link", { name: "فارسی", exact: true }).click();
+  await expect(page).toHaveURL(/\/fa\/cart$/);
+
+  const checkout = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/orders"));
+  await page.getByRole("button", { name: "ثبت سفارش", exact: true }).click();
+  const orderResponse = await checkout;
+  expect(orderResponse.status()).toBe(201);
+  const order = await orderResponse.json();
+  expect(order).toMatchObject({
+    total: "44.96", status: "PLACED", items: [{ variantId: 41, quantity: 1 }],
+  });
+  await expect(page).toHaveURL(/\/fa\/userPanel\/purchases$/);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "سوابق خرید" })).toBeVisible();
+  const orderCard = page.locator("main section").filter({ hasText: `شمارهٔ سفارش: ${order.id.toLocaleString("fa")}` });
+  await expect(orderCard.getByText("۴۴٫۹۶ دلار", { exact: true })).toBeVisible();
+  await expect(orderCard.getByRole("link", { name: /Studio Headphones/ })).toHaveAttribute("href", "/fa/products/1");
+  await page.getByRole("link", { name: "English", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Purchase history" })).toBeVisible();
+  await expect(page.getByText("44.96 USD", { exact: true }).first()).toBeVisible();
+  await page.goto("/fa/cart");
+  await expect(page.getByRole("heading", { name: "سبد خرید شما خالی است" })).toBeVisible();
+  await page.getByRole("link", { name: "سوابق خرید", exact: true }).click();
+  await expect(page).toHaveURL(/\/fa\/userPanel\/purchases$/);
+  await expect(orderCard.getByText("۴۴٫۹۶ دلار", { exact: true })).toBeVisible();
+});
+
+test("guards Persian cart and order history and returns to the cart after registration", async ({ page, baseURL }) => {
+  await page.goto("/fa/userPanel/purchases");
+  await expect(page).toHaveURL(/\/fa\/login\?returnTo=%2Ffa%2FuserPanel%2Fpurchases$/);
+  await page.goto("/fa/cart");
+  await expect(page).toHaveURL(/\/fa\/login\?returnTo=%2Ffa%2Fcart$/);
+  await page.getByRole("link", { name: "ساخت حساب کاربری" }).click();
+  await expect(page).toHaveURL(/\/fa\/sign-in\?returnTo=%2Ffa%2Fcart$/);
+  await page.getByRole("link", { name: "حساب کاربری دارم" }).click();
+  await expect(page).toHaveURL(/\/fa\/login\?returnTo=%2Ffa%2Fcart$/);
+  await page.getByRole("link", { name: "ساخت حساب کاربری" }).click();
+  const username = `persian-${Date.now()}`;
+  await page.getByRole("textbox", { name: "نام و نام خانوادگی" }).fill("Persian Customer");
+  await page.getByRole("textbox", { name: "نام کاربری" }).fill(username);
+  await page.getByRole("textbox", { name: "نشانی ایمیل" }).fill(`${username}@example.test`);
+  await page.getByLabel("رمز عبور", { exact: true }).fill(password);
+  await page.getByLabel("تکرار رمز عبور", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "ثبت‌نام", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "باشه" }).click();
+  await expect(page).toHaveURL(`${baseURL}/fa/cart`);
+  await expect(page.getByRole("heading", { name: "سبد خرید شما خالی است" })).toBeVisible();
+  await page.goto("/fa/login?returnTo=%2Ffa%2Fsign-in");
+  await expect(page).toHaveURL(`${baseURL}/fa/products`);
 });
 
 test("serializes rotation across browser tabs and clears both cookies on logout", async ({ page, context, request }) => {

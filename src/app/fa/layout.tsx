@@ -1,5 +1,4 @@
 import StoreDocument, { storeMetadata } from "@/ui/StoreDocument";
-import StoreFrame from "@/ui/StoreFrame";
 
 export const metadata = {
   ...storeMetadata,
@@ -7,9 +6,5 @@ export const metadata = {
 };
 
 export default function PersianLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <StoreDocument locale="fa">
-      <StoreFrame locale="fa">{children}</StoreFrame>
-    </StoreDocument>
-  );
+  return <StoreDocument locale="fa">{children}</StoreDocument>;
 }
