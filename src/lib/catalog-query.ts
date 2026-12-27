@@ -13,6 +13,22 @@ export function catalogSort(value: string | null | undefined) {
   return value && Object.hasOwn(catalogSorts, value) ? value : "rate";
 }
 
+export const priceParams = { min: "min-price", max: "max-price" };
+const pricePattern = /^(0|[1-9]\d{0,17})(\.\d{1,2})?$/;
+
+function priceCents(price: string) {
+  const [whole, fraction = ""] = price.split(".");
+  return BigInt(whole + fraction.padEnd(2, "0"));
+}
+
+export function catalogPriceRange(min: string | null | undefined, max: string | null | undefined) {
+  const minPrice = min || undefined;
+  const maxPrice = max || undefined;
+  if ((minPrice && !pricePattern.test(minPrice)) || (maxPrice && !pricePattern.test(maxPrice))) return null;
+  if (minPrice && maxPrice && priceCents(minPrice) > priceCents(maxPrice)) return null;
+  return { minPrice, maxPrice };
+}
+
 export function catalogQuery(search: Search, category?: string) {
   function first(key: string) {
     const value = search[key];
@@ -31,6 +47,7 @@ export function catalogQuery(search: Search, category?: string) {
     preSale: flag("presale"),
     available: flag("available-products"),
     discounted: flag("discount-products"),
+    ...catalogPriceRange(first(priceParams.min), first(priceParams.max)),
     limit: 9,
   };
 }

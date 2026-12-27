@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { discountedPrice } from "../src/utils/money.js";
 
 const category = { id: 1, title: "Audio", slug: "audio" };
 const product = {
@@ -107,12 +108,18 @@ createServer(async (req, res) => {
     const available = url.searchParams.get("available");
     const preSale = url.searchParams.get("preSale");
     const discounted = url.searchParams.get("discounted");
-    const filtered = products.filter((p) =>
-      (!search || p.title.toLowerCase().includes(search)) &&
-      (available === null || String(p.isAvailable) === available) &&
-      (preSale === null || String(p.isPreSale) === preSale) &&
-      (discounted === null || String(p.discount > 0) === discounted) &&
-      (!url.searchParams.has("category") || p.category.slug === url.searchParams.get("category")));
+    const minPrice = url.searchParams.get("minPrice");
+    const maxPrice = url.searchParams.get("maxPrice");
+    const filtered = products.filter((p) => {
+      const price = Number(discountedPrice(p.price, p.discount));
+      return (!search || p.title.toLowerCase().includes(search)) &&
+        (available === null || String(p.isAvailable) === available) &&
+        (preSale === null || String(p.isPreSale) === preSale) &&
+        (discounted === null || String(p.discount > 0) === discounted) &&
+        (minPrice === null || price >= Number(minPrice)) &&
+        (maxPrice === null || price <= Number(maxPrice)) &&
+        (!url.searchParams.has("category") || p.category.slug === url.searchParams.get("category"));
+    });
     return page(filtered);
   }
   if (path === "/categories") return page([category]);
