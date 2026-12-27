@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { siteName, siteUrl } from "@/lib/site";
-import Providers from "./providers";
+import type { Locale } from "@/routing/paths";
+import Providers from "@/app/providers";
 import "../Styles/index.css";
 
 const montserrat = localFont({
@@ -14,7 +15,7 @@ const montserrat = localFont({
   preload: false,
 });
 
-export const metadata: Metadata = {
+export const storeMetadata: Metadata = {
   metadataBase: siteUrl,
   title: { default: siteName, template: `%s | ${siteName}` },
   description: "Explore the Amin Store catalog, offers and shopping guides.",
@@ -26,12 +27,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function StoreDocument({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   return (
-    <html lang="en" className={montserrat.variable}>
+    <html lang={locale} dir={locale === "fa" ? "rtl" : "ltr"} className={montserrat.variable}>
       <body>
-        <a href="#main-content" className="sr-only z-50 focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:rounded focus:bg-white focus:p-3">
-          Skip to content
+        <a href="#main-content" className="sr-only z-50 focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:rounded focus:bg-white focus:p-3">
+          {locale === "fa" ? "رفتن به محتوای اصلی" : "Skip to content"}
         </a>
         <Providers>{children}</Providers>
       </body>

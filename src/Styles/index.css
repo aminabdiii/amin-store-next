@@ -36,6 +36,10 @@ body {
   overflow-x: hidden !important;
 }
 
+html:lang(fa) body {
+  font-family: Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+}
+
 .swiper-pagination {
   position: absolute;
   bottom: 0px !important;

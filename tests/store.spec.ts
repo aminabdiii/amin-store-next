@@ -40,7 +40,50 @@ test("renders catalog, product, article and metadata without JavaScript", async 
   expect(legacy.headers().location).toBe("/products/1?s=studio");
   const category = await request.get("/products/audio?sort=cheapest", { maxRedirects: 0 });
   expect(category.headers().location).toBe("/products/category/audio?sort=cheapest");
-  await expect(await request.get("/sitemap.xml")).toBeOK();
+  const missing = await request.get("/missing-store-page");
+  expect(missing.status()).toBe(404);
+  expect(await missing.text()).toContain("page not found");
+  const sitemap = await request.get("/sitemap.xml");
+  await expect(sitemap).toBeOK();
+  expect(await sitemap.text()).toContain(`<loc>${baseURL}/fa/products</loc>`);
+});
+
+test("switches the catalog language without losing the category or active filters", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/fa/products");
+  await expect(page.getByRole("heading", { name: "محصولات", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "منوی فروشگاه" }).click();
+  await page.getByRole("button", { name: "دسته‌بندی‌ها" }).click();
+  await page.getByRole("link", { name: "Audio" }).click();
+  await expect(page).toHaveURL(/\/fa\/products\/category\/audio$/);
+
+  await page.getByRole("button", { name: "فیلترها", exact: true }).click();
+  const filters = page.getByRole("dialog", { name: "فیلترها" });
+  await filters.getByRole("checkbox", { name: "محصولات موجود" }).check();
+  await filters.getByRole("textbox", { name: "حداقل قیمت" }).fill("۴۴٫۹۶");
+  await filters.getByRole("textbox", { name: "حداکثر قیمت" }).fill("٤٤٫٩٦");
+  await filters.getByRole("button", { name: "اعمال قیمت" }).click();
+  await filters.getByRole("button", { name: "بستن فیلترها" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fa");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", `${baseURL}/fa/products/category/audio`);
+  const results = page.getByRole("region", { name: "نتایج محصولات" });
+  await expect(results.getByText("۱ محصول", { exact: true })).toBeVisible();
+  await expect(results.getByText("۴۴٫۹۶ دلار", { exact: true })).toBeVisible();
+  const filtered = new URL(page.url());
+  expect(filtered.searchParams.get("min-price")).toBe("44.96");
+  expect(filtered.searchParams.get("max-price")).toBe("44.96");
+  expect(filtered.searchParams.get("available-products")).toBe("true");
+
+  await page.getByRole("link", { name: "English", exact: true }).click();
+  await expect(page).toHaveURL(`${baseURL}/products/category/audio${filtered.search}`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.locator("link[hreflang=fa][rel=alternate]")).toHaveAttribute("href", `${baseURL}/fa/products/category/audio`);
+  await expect(page.getByRole("region", { name: "Product results" }).getByText("1 product", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "فارسی", exact: true }).click();
+  await expect(page).toHaveURL(filtered.href);
+  await expect(results.getByRole("link", { name: /Studio Headphones/ })).toBeVisible();
 });
 
 test("supports URL filters and keyboard-driven navigation on mobile", async ({ page }) => {
