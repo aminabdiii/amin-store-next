@@ -1,7 +1,17 @@
 export type Search = Record<string, string | string[] | undefined>;
-const sorts = [
-  "default", "newest", "cheapest", "most-expensive", "rate", "most-view", "fastest-shipping",
-];
+export const catalogSorts = {
+  rate: "Top rated",
+  default: "Default",
+  newest: "Newest",
+  cheapest: "Lowest price",
+  "most-expensive": "Highest price",
+  "most-view": "Most viewed",
+  "fastest-shipping": "Fastest shipping",
+};
+
+export function catalogSort(value: string | null | undefined) {
+  return value && Object.hasOwn(catalogSorts, value) ? value : "rate";
+}
 
 export function catalogQuery(search: Search, category?: string) {
   function first(key: string) {
@@ -14,10 +24,9 @@ export function catalogQuery(search: Search, category?: string) {
     return value === "true" || value === "false" ? value : undefined;
   }
 
-  const sort = first("sort") || "rate";
   return {
     category,
-    sort: sorts.includes(sort) ? sort : "rate",
+    sort: catalogSort(first("sort")),
     search: first("s")?.slice(0, 200),
     preSale: flag("presale"),
     available: flag("available-products"),

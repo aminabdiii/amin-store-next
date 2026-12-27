@@ -23,7 +23,7 @@ function Product({ product }) {
   return (
     <Link
       href={productPath(id)}
-      className={`group relative flex h-full w-full min-w-0 flex-col justify-between gap-1 rounded-md border bg-white py-4 transition-all duration-200 hover:z-10 hover:shadow-md sm:flex-col ${isPreSale && isAvailable && "hover:shadow-orange-500"} ${isAvailable && !isPreSale && "hover:shadow-violet-500"} ${!isAvailable && "grayscale hover:shadow-gray-500"}`}
+      className={`group relative flex h-full w-full min-w-0 flex-col justify-between gap-1 rounded-md border border-[color:var(--catalog-border,#e5e7eb)] bg-[var(--catalog-surface,#fff)] py-4 transition-all duration-200 hover:z-10 hover:shadow-md sm:flex-col ${isPreSale && isAvailable && "hover:shadow-orange-500"} ${isAvailable && !isPreSale && "hover:shadow-violet-500"} ${!isAvailable && "grayscale hover:shadow-gray-500"}`}
     >
       <div className="shrink-0 p-2">
         <ProductImage className="w-full" src={images?.[0]?.url} alt={title} />
@@ -41,10 +41,10 @@ function Product({ product }) {
                 {shippingLeadDays > 2 && isAvailable && "later"}
                 {!isAvailable && "Out of stock"}
               </span>
-              {isAvailable && <FaClockRotateLeft color="blue" size={14} />}
+              {isAvailable && <FaClockRotateLeft className="text-[var(--catalog-accent,blue)]" size={14} />}
             </div>
 
-            <div className="flex items-center gap-0.5 text-lg font-semibold text-yellow-400">
+            <div className="flex items-center gap-0.5 text-lg font-semibold text-[var(--catalog-rating,#facc15)]">
               <span>{rating || "-"}</span>
               <HiStar />
             </div>
@@ -63,18 +63,18 @@ function Product({ product }) {
               </span>
             )}
           </div>
-          <span className="h-4 text-xs text-gray-400 line-through">
+          <span className="h-4 text-xs text-[var(--catalog-muted,#9ca3af)] line-through">
             {discount > 0 ? formatMoney(price) : "\u00a0"}
           </span>
         </div>
       </div>
       {isPreSale && isAvailable && (
-        <span className="absolute left-2 top-2 text-sm font-bold capitalize text-orange-400">
+        <span className="absolute start-2 top-2 text-sm font-bold capitalize text-orange-400">
           PreSale
         </span>
       )}
       {!isAvailable && (
-        <span className="absolute left-2 top-2 text-sm font-bold capitalize text-gray-900">
+        <span className="absolute start-2 top-2 text-sm font-bold capitalize text-[var(--catalog-text,#111827)]">
           out of stock
         </span>
       )}
