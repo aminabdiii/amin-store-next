@@ -19,7 +19,7 @@ function BreadCrumbs({ title, category, locale = "en" }) {
   ];
   return (
     <Breadcrumbs
-      className="!font-montserrat !text-xs !font-medium capitalize 360:!text-sm vxs:!text-base xs:!text-lg"
+      className="!font-store !text-xs !font-medium capitalize 360:!text-sm vxs:!text-base xs:!text-lg"
       separator={
         <NavigateNextIcon fontSize="medium" className="!text-violet-500" />
       }

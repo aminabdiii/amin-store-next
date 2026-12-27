@@ -112,7 +112,7 @@ function InformationSection({ product, userId, locale }) {
         <Button
           type="button"
           variant="contained"
-          className="!bg-violet-500 !font-montserrat"
+          className="!bg-violet-500 !font-store"
           startIcon={<Share />}
           onClick={() => navigator.share?.({ url: location.href })}
         >
@@ -129,7 +129,7 @@ function InformationSection({ product, userId, locale }) {
             <Button
               type="submit"
               variant="contained"
-              className="!bg-green-400 !font-montserrat"
+              className="!bg-green-400 !font-store"
               disabled={isPending || isLoading || !canAdd}
               startIcon={<AddShoppingCart />}
             >

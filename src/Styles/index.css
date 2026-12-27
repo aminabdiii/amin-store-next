@@ -30,14 +30,19 @@
   }
 }
 
-body {
-  font-family: var(--font-montserrat), sans-serif;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden !important;
+:root {
+  --font-store: var(--font-montserrat), sans-serif;
 }
 
-html:lang(fa) body {
-  font-family: Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+html:lang(fa) {
+  --font-store: var(--font-vazirmatn);
+  --toastify-font-family: var(--font-store);
+}
+
+body {
+  font-family: var(--font-store);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden !important;
 }
 
 .swiper-pagination {
@@ -59,12 +64,12 @@ img {
 }
 
 .Toastify__toast-body {
-  font-family: var(--font-montserrat), sans-serif !important;
+  font-family: var(--font-store) !important;
   font-weight: 500;
 }
 
 .swal2-title {
-  font-family: var(--font-montserrat), sans-serif !important;
+  font-family: var(--font-store) !important;
 }
 ::selection {
   background-color: #663dff;

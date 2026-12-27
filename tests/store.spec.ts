@@ -30,6 +30,11 @@ test("renders catalog, product, article and metadata without JavaScript", async 
   await page.getByRole("link", { name: "فارسی", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "fa");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("body")).toHaveCSS("font-family", /vazirmatn/i);
+  expect(await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].some((font) => /vazirmatn/i.test(font.family) && font.status === "loaded");
+  })).toBe(true);
   await expect(page.getByRole("heading", { name: "Studio Headphones" })).toBeVisible();
   await expect(page.getByText("۴۴٫۹۶ دلار", { exact: true })).toBeVisible();
   await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", `${baseURL}/fa/products/1`);
@@ -91,6 +96,7 @@ test("switches the catalog language without losing the category or active filter
   await expect(page).toHaveURL(`${baseURL}/products/category/audio${filtered.search}`);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.locator("body")).toHaveCSS("font-family", /montserrat/i);
   await expect(page.locator("link[hreflang=fa][rel=alternate]")).toHaveAttribute("href", `${baseURL}/fa/products/category/audio`);
   await expect(page.getByRole("region", { name: "Product results" }).getByText("1 product", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "فارسی", exact: true }).click();
@@ -328,8 +334,11 @@ test("keeps the filtered catalog, variant and purchase in the selected language"
   await product.click();
 
   const color = page.getByRole("combobox", { name: "color" });
+  await expect(color).toHaveCSS("font-family", /vazirmatn/i);
   await color.click();
-  await page.getByRole("option", { name: "White" }).click();
+  const white = page.getByRole("option", { name: "White" });
+  await expect(white).toHaveCSS("font-family", /vazirmatn/i);
+  await white.click();
   await expect(page.getByText("این گزینه موجود نیست.")).toBeVisible();
   await page.getByRole("link", { name: "English", exact: true }).click();
   await expect(page).toHaveURL(/\/products\/1\?option-1=White$/);
@@ -343,8 +352,12 @@ test("keeps the filtered catalog, variant and purchase in the selected language"
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.getByRole("textbox", { name: "نشانی ایمیل" }).fill("customer@example.test");
   await page.getByLabel("رمز عبور", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "ورود", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "باشه" }).click();
+  const loginButton = page.getByRole("button", { name: "ورود", exact: true });
+  await expect(loginButton).toHaveCSS("font-family", /vazirmatn/i);
+  await loginButton.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading")).toHaveCSS("font-family", /vazirmatn/i);
+  await dialog.getByRole("button", { name: "باشه" }).click();
   await expect(page).toHaveURL(/\/fa\/products\/1\?option-1=White$/);
   const add = page.getByRole("button", { name: "افزودن به سبد" });
   await expect(add).toBeDisabled();
@@ -353,6 +366,7 @@ test("keeps the filtered catalog, variant and purchase in the selected language"
   const addRequest = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/cart/items"));
   await add.click();
   expect((await addRequest).postDataJSON()).toEqual({ variantId: 41, quantity: 1 });
+  await expect(page.getByText("به سبد خرید اضافه شد.")).toHaveCSS("font-family", /vazirmatn/i);
   await expect(page.getByRole("button", { name: "افزایش تعداد" })).toBeVisible();
   await page.getByRole("link", { name: "سبد خرید", exact: true }).click();
   await expect(page).toHaveURL(/\/fa\/cart$/);

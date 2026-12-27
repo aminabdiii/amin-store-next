@@ -142,7 +142,7 @@ function Cart({ locale }) {
                   size="small"
                   variant="contained"
                   color="error"
-                  className="!mt-2 !self-end !font-montserrat"
+                  className="!mt-2 !self-end !font-store"
                   startIcon={<HiTrash />}
                 >
                   {persian ? "حذف" : "Delete"}
@@ -178,7 +178,7 @@ function Cart({ locale }) {
             }
             disabled={checkingOut || unavailable}
             variant="contained"
-            className="!mt-5 w-full !rounded-full !bg-green-400 !font-montserrat"
+            className="!mt-5 w-full !rounded-full !bg-green-400 !font-store"
           >
             {checkingOut ? (persian ? "در حال ثبت سفارش…" : "Placing order…") : (persian ? "ثبت سفارش" : "Complete Purchase")}
           </Button>

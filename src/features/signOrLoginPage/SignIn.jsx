@@ -189,7 +189,7 @@ function SignIn({ locale = "en" }) {
               variant="contained"
               startIcon={<Login />}
               disabled={isPending}
-              className={`w-full rounded-lg !bg-[#3f4bff] py-1 !font-montserrat !font-semibold !text-white active:!bg-[#3f4bff]${isPending ? "!cursor-wait opacity-50" : ""}`}
+              className={`w-full rounded-lg !bg-[#3f4bff] py-1 !font-store !font-semibold !text-white active:!bg-[#3f4bff]${isPending ? "!cursor-wait opacity-50" : ""}`}
             >
               {copy.register}
             </Button>

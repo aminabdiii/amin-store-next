@@ -27,14 +27,22 @@ export const storeMetadata: Metadata = {
   },
 };
 
-export default function StoreDocument({ locale, children }: { locale: Locale; children: React.ReactNode }) {
+export default function StoreDocument({
+  locale,
+  children,
+  fontClassName = montserrat.variable,
+}: {
+  locale: Locale;
+  children: React.ReactNode;
+  fontClassName?: string;
+}) {
   return (
-    <html lang={locale} dir={locale === "fa" ? "rtl" : "ltr"} className={montserrat.variable}>
+    <html lang={locale} dir={locale === "fa" ? "rtl" : "ltr"} className={fontClassName}>
       <body>
         <a href="#main-content" className="sr-only z-50 focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:rounded focus:bg-white focus:p-3">
           {locale === "fa" ? "رفتن به محتوای اصلی" : "Skip to content"}
         </a>
-        <Providers>{children}</Providers>
+        <Providers locale={locale}>{children}</Providers>
       </body>
     </html>
   );

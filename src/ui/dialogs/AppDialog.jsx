@@ -24,7 +24,7 @@ import {
 const theme = createTheme({
   palette: { primary: { main: "#7c3aed" }, error: { main: "#b91c1c" } },
   typography: {
-    fontFamily: "Montserrat, sans-serif",
+    fontFamily: "var(--font-vazirmatn, Montserrat), sans-serif",
     button: { textTransform: "none", fontWeight: 600 },
   },
   shape: { borderRadius: 12 },

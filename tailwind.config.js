@@ -4,7 +4,7 @@ const config = {
   theme: {
     extend: {
       fontFamily: {
-        montserrat: ["var(--font-montserrat)", "sans-serif"],
+        store: ["var(--font-store)"],
       },
       screens: {
         xs: "500px",

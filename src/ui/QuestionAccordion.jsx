@@ -18,12 +18,12 @@ function QuestionAccordion({ question }) {
         aria-controls={`faq-content-${id}`}
         id={`faq-${id}`}
       >
-        <Typography className="!font-montserrat !text-[13px] !font-semibold 360:!text-sm vxs:!text-base 450:!text-lg sm:!px-3 sm:!py-2">
+        <Typography className="!font-store !text-[13px] !font-semibold 360:!text-sm vxs:!text-base 450:!text-lg sm:!px-3 sm:!py-2">
           {title}
         </Typography>
       </AccordionSummary>
       <AccordionDetails className="!h-auto">
-        <Typography className="!font-montserrat !text-[10px] !font-medium 360:!text-xs vxs:!text-sm 450:!text-base sm:!p-2">
+        <Typography className="!font-store !text-[10px] !font-medium 360:!text-xs vxs:!text-sm 450:!text-base sm:!p-2">
           {description}
         </Typography>
       </AccordionDetails>
