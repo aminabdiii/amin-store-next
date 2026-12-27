@@ -14,6 +14,8 @@ import {
 } from "react-icons/hi2";
 import Link from "next/link";
 import { useCategories } from "../hooks/useCategories";
+import { catalogPath } from "@/routing/paths";
+import { storeCopy } from "./store-copy";
 
 import Loader from "./Loader";
 import SubMenuItem from "./SubMenuItem";
@@ -34,30 +36,32 @@ function VerticalNav({ children }) {
     </NavbarContext.Provider>
   );
 }
-function Toggle({ cartProductLength }) {
+function Toggle({ cartProductLength, locale }) {
   const { open, isOpen } = useContext(NavbarContext);
+  const copy = storeCopy[locale];
   return (
-    <div className="absolute right-2 flex gap-x-5 md:hidden">
-      <Link className="relative" href="/cart" aria-label="Shopping cart">
+    <div className="absolute end-2 flex gap-x-5 md:hidden">
+      <Link className="relative" href="/cart" aria-label={copy.shoppingCart}>
         <HiOutlineShoppingCart className="h-9 w-9 xs:h-10 xs:w-10" />
-        <span className="absolute -right-2 -top-2 rounded-full bg-violet-500 px-2 text-white">
+        <span className="absolute -end-2 -top-2 rounded-full bg-violet-500 px-2 text-white">
           {cartProductLength}
         </span>
       </Link>
 
-      <button type="button" aria-label="Store menu" aria-expanded={isOpen} onClick={() => open((open) => !open)}>
+      <button type="button" aria-label={copy.menu} aria-expanded={isOpen} onClick={() => open((open) => !open)}>
         <HiBars3BottomRight className="h-9 w-9 xs:h-10 xs:w-10" />
       </button>
     </div>
   );
 }
-function Window({ user, cartProductLength }) {
+function Window({ user, cartProductLength, locale }) {
   const { isOpen, open, setIsOpenModalCategory } = useContext(NavbarContext);
+  const copy = storeCopy[locale];
 
   return (
     <div inert={!isOpen}
-      className={`fixed left-0 top-0 z-30 w-8/12 rounded-br-2xl bg-white shadow-xl transition-all ease-in xs:w-1/2 ${
-        isOpen ? "translate-x-0" : "-translate-x-full"
+      className={`fixed start-0 top-0 z-30 w-8/12 rounded-ee-2xl bg-white shadow-xl transition-all ease-in xs:w-1/2 ${
+        isOpen ? "translate-x-0" : "ltr:-translate-x-full rtl:translate-x-full"
       } md:hidden`}
     >
       <p className="base-gradient bg-gradient-to-r bg-clip-text py-5 text-center text-2xl font-bold text-transparent">
@@ -79,7 +83,7 @@ function Window({ user, cartProductLength }) {
               className="flex flex-wrap items-center gap-3 p-4 xs:p-5"
             >
               <HiArrowRightEndOnRectangle size={23} />
-              <span>Sign | Log in</span>
+              <span>{copy.login}</span>
             </Link>
           )}
         </li>
@@ -89,16 +93,16 @@ function Window({ user, cartProductLength }) {
             className="flex flex-wrap items-center gap-3 p-4 xs:p-5"
           >
             <HiOutlineHome size={23} />
-            <span>Home</span>
+            <span>{copy.home}</span>
           </Link>
         </li>
         <li>
           <Link
-            href="/products"
+            href={catalogPath(locale)}
             className="flex flex-wrap items-center gap-3 p-4 xs:p-5"
           >
             <HiOutlineSquares2X2 size={23} />
-            <span>Products</span>
+            <span>{copy.products}</span>
           </Link>
         </li>
         <li>
@@ -107,7 +111,7 @@ function Window({ user, cartProductLength }) {
             className="flex cursor-pointer flex-wrap items-center gap-3 p-4 xs:p-5"
           >
             <HiOutlineSwatch size={23} />
-            <span>Categories</span>
+            <span>{copy.categories}</span>
           </button>
         </li>
         <li>
@@ -117,14 +121,14 @@ function Window({ user, cartProductLength }) {
           >
             <span className="flex items-center gap-3">
               <HiOutlineShoppingBag size={23} />
-              cart
+              {copy.cart}
             </span>
             <span className="rounded-full bg-violet-500 px-2 text-white">
               {cartProductLength}
             </span>
           </Link>
         </li>
-        <li><Link href="/articles" className="block p-4 xs:p-5">Articles</Link></li>
+        <li><Link href="/articles" className="block p-4 xs:p-5">{copy.articles}</Link></li>
         <li>
           <Link
             href="/about-us"
@@ -132,7 +136,7 @@ function Window({ user, cartProductLength }) {
           >
             <span className="flex items-center gap-3">
               <HiOutlineUsers size={23} />
-              About us
+              {copy.about}
             </span>
           </Link>
         </li>
@@ -141,7 +145,7 @@ function Window({ user, cartProductLength }) {
   );
 }
 
-function CategoryModal() {
+function CategoryModal({ locale }) {
   const { categories = [], isLoading, error, refetch } = useCategories();
 
   const { isOpenModalCategory, setIsOpenModalCategory } =
@@ -152,7 +156,7 @@ function CategoryModal() {
       className={`fixed left-0 right-0 top-[60.2px] z-20 flex h-auto w-auto translate-y-5 justify-center overflow-hidden rounded-2xl border border-y-2 border-y-violet-500 bg-white shadow-xl transition-all duration-200 group-hover:z-10 group-hover:translate-y-0 md:hidden ${isOpenModalCategory ? `visible opacity-100` : `invisible opacity-0`} w-full scale-[.95]`}
       id="CategoryModal"
     >
-      {error && <QueryError onRetry={refetch} />}
+      {error && <QueryError locale={locale} onRetry={refetch} />}
       {isLoading ? (
         <Loader />
       ) : (
@@ -162,7 +166,7 @@ function CategoryModal() {
         >
           {categories.length > 0 &&
             categories.map((subMenu) => {
-              return <SubMenuItem key={subMenu.id} subMenu={subMenu} />;
+              return <SubMenuItem key={subMenu.id} subMenu={subMenu} locale={locale} />;
             })}
         </ul>
       )}

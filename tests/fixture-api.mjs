@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { discountedPrice } from "../src/utils/money.js";
 
 const category = { id: 1, title: "Audio", slug: "audio" };
 const product = {
@@ -15,7 +16,11 @@ const product = {
   ],
 };
 const products = [product, ...Array.from({ length: 10 }, (_, index) => ({
-  ...product, id: index + 2, title: `Desk Accessory ${index + 1}`, discount: 0, price: "25.00",
+  ...product, id: index + 2, title: index === 8 ? "هدفون استودیو" : `Desk Accessory ${index + 1}`, discount: 0, price: "25.00",
+  isPreSale: index === 8,
+  isAvailable: index !== 9,
+  saleEnabled: index !== 9,
+  variants: index === 9 ? product.variants.map((variant) => ({ ...variant, stock: 0 })) : product.variants,
 }))];
 const articles = [
   { id: 2, title: "Listening guide", content: "<p>Sound for everyday work.</p>", image: null },
@@ -99,10 +104,22 @@ createServer(async (req, res) => {
   }
   if (path === "/products" && method === "GET") {
     const search = url.searchParams.get("search")?.toLowerCase();
-    const filtered = products.filter((p) =>
-      (!search || p.title.toLowerCase().includes(search)) &&
-      (url.searchParams.get("discounted") !== "true" || p.discount > 0) &&
-      (!url.searchParams.has("category") || p.category.slug === url.searchParams.get("category")));
+    if (search === "desk") await new Promise((resolve) => setTimeout(resolve, 900));
+    const available = url.searchParams.get("available");
+    const preSale = url.searchParams.get("preSale");
+    const discounted = url.searchParams.get("discounted");
+    const minPrice = url.searchParams.get("minPrice");
+    const maxPrice = url.searchParams.get("maxPrice");
+    const filtered = products.filter((p) => {
+      const price = Number(discountedPrice(p.price, p.discount));
+      return (!search || p.title.toLowerCase().includes(search)) &&
+        (available === null || String(p.isAvailable) === available) &&
+        (preSale === null || String(p.isPreSale) === preSale) &&
+        (discounted === null || String(p.discount > 0) === discounted) &&
+        (minPrice === null || price >= Number(minPrice)) &&
+        (maxPrice === null || price <= Number(maxPrice)) &&
+        (!url.searchParams.has("category") || p.category.slug === url.searchParams.get("category"));
+    });
     return page(filtered);
   }
   if (path === "/categories") return page([category]);

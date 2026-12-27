@@ -40,7 +40,50 @@ test("renders catalog, product, article and metadata without JavaScript", async 
   expect(legacy.headers().location).toBe("/products/1?s=studio");
   const category = await request.get("/products/audio?sort=cheapest", { maxRedirects: 0 });
   expect(category.headers().location).toBe("/products/category/audio?sort=cheapest");
-  await expect(await request.get("/sitemap.xml")).toBeOK();
+  const missing = await request.get("/missing-store-page");
+  expect(missing.status()).toBe(404);
+  expect(await missing.text()).toContain("page not found");
+  const sitemap = await request.get("/sitemap.xml");
+  await expect(sitemap).toBeOK();
+  expect(await sitemap.text()).toContain(`<loc>${baseURL}/fa/products</loc>`);
+});
+
+test("switches the catalog language without losing the category or active filters", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/fa/products");
+  await expect(page.getByRole("heading", { name: "محصولات", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "منوی فروشگاه" }).click();
+  await page.getByRole("button", { name: "دسته‌بندی‌ها" }).click();
+  await page.getByRole("link", { name: "Audio" }).click();
+  await expect(page).toHaveURL(/\/fa\/products\/category\/audio$/);
+
+  await page.getByRole("button", { name: "فیلترها", exact: true }).click();
+  const filters = page.getByRole("dialog", { name: "فیلترها" });
+  await filters.getByRole("checkbox", { name: "محصولات موجود" }).check();
+  await filters.getByRole("textbox", { name: "حداقل قیمت" }).fill("۴۴٫۹۶");
+  await filters.getByRole("textbox", { name: "حداکثر قیمت" }).fill("٤٤٫٩٦");
+  await filters.getByRole("button", { name: "اعمال قیمت" }).click();
+  await filters.getByRole("button", { name: "بستن فیلترها" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fa");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", `${baseURL}/fa/products/category/audio`);
+  const results = page.getByRole("region", { name: "نتایج محصولات" });
+  await expect(results.getByText("۱ محصول", { exact: true })).toBeVisible();
+  await expect(results.getByText("۴۴٫۹۶ دلار", { exact: true })).toBeVisible();
+  const filtered = new URL(page.url());
+  expect(filtered.searchParams.get("min-price")).toBe("44.96");
+  expect(filtered.searchParams.get("max-price")).toBe("44.96");
+  expect(filtered.searchParams.get("available-products")).toBe("true");
+
+  await page.getByRole("link", { name: "English", exact: true }).click();
+  await expect(page).toHaveURL(`${baseURL}/products/category/audio${filtered.search}`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.locator("link[hreflang=fa][rel=alternate]")).toHaveAttribute("href", `${baseURL}/fa/products/category/audio`);
+  await expect(page.getByRole("region", { name: "Product results" }).getByText("1 product", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "فارسی", exact: true }).click();
+  await expect(page).toHaveURL(filtered.href);
+  await expect(results.getByRole("link", { name: /Studio Headphones/ })).toBeVisible();
 });
 
 test("supports URL filters and keyboard-driven navigation on mobile", async ({ page }) => {
@@ -52,16 +95,171 @@ test("supports URL filters and keyboard-driven navigation on mobile", async ({ p
   await expect(menu).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("link", { name: "Products", exact: true }).click();
   await expect(page).toHaveURL(/\/products$/);
-  await page.getByRole("textbox", { name: "Search products" }).fill("Studio");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  const search = page.getByRole("searchbox", { name: "Search products" });
+  const searches: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/products" && url.searchParams.has("s")) {
+      searches.push(url.searchParams.get("s")!);
+    }
+  });
+  await search.pressSequentially("Studio", { delay: 40 });
   await expect(page).toHaveURL(/\?s=Studio/);
+  expect(searches).toEqual(["Studio"]);
+  await expect(search).toBeFocused();
+  await expect(search).toHaveCSS("outline-style", "none");
+  await expect(page.getByRole("search")).toHaveCSS("border-color", "rgb(97, 89, 112)");
   await expect(page.getByRole("link", { name: /Studio Headphones/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Desk Accessory/ })).toHaveCount(0);
   expect(await page.locator("body").evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(390);
+  await search.fill("Unsubmitted draft");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/products$/);
+  await expect(search).toHaveValue("");
+  await page.waitForTimeout(425); // Back must also cancel the debounce from the page being left.
+  expect(searches).toEqual(["Studio"]);
 });
 
-test("returns after login, selects a sellable variant and places an order", async ({ page, context }) => {
-  await page.goto("/products/1");
+test("keeps the latest filters and search while an earlier catalog response is slow", async ({ page }) => {
+  await page.goto("/products/category/audio?available-products=true");
+  const results = page.getByRole("region", { name: "Product results" });
+  await expect(results.getByRole("link", { name: /Studio Headphones/ })).toBeVisible();
+  await expect(results.getByRole("link", { name: /Desk Accessory 10/ })).toHaveCount(0);
+  const search = page.getByRole("searchbox", { name: "Search products" });
+
+  const slowRequest = page.waitForRequest((request) => new URL(request.url()).searchParams.get("s") === "desk");
+  await search.fill("desk");
+  await slowRequest;
+  await expect(results).toHaveAttribute("aria-busy", "true");
+  await expect(results.getByRole("status")).toHaveText("Loading products…");
+  await expect(results.getByRole("link", { name: /Studio Headphones/ })).toBeHidden();
+  await expect(search).toBeFocused();
+  await expect(page.getByRole("combobox", { name: "Sort by" })).toBeEnabled();
+  const discount = page.getByRole("checkbox", { name: "Discount products" });
+  await expect(discount).toBeVisible();
+  await discount.check();
+  await search.fill("Studio");
+  await expect(page).toHaveURL(/\/products\/category\/audio\?available-products=true&.*s=Studio/);
+  expect(new URL(page.url()).searchParams.get("discount-products")).toBe("true");
+  await expect(results).toHaveAttribute("aria-busy", "false");
+  await expect(results.getByRole("status")).toHaveCount(0);
+  await expect(results.getByRole("link", { name: /Studio Headphones/ })).toBeVisible();
+  await expect(results.getByRole("link", { name: /Desk Accessory/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Clear search", exact: true }).click();
+  await expect(page).toHaveURL(/\?available-products=true&discount-products=true$/);
+  await expect(search).toBeFocused();
+  await page.getByRole("button", { name: "Remove filter: Discount products" }).click();
+  await expect(page).toHaveURL(/\?available-products=true$/);
+  await expect(results.getByRole("link", { name: /Desk Accessory 1\b/ })).toBeVisible();
+  await expect(results.getByText("10 products", { exact: true })).toBeVisible();
+});
+
+test("supports Persian composition and keyboard controls in the dark RTL catalog", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/products?presale=false");
+  await page.locator("html").evaluate((html) => html.setAttribute("dir", "rtl"));
+  const search = page.getByRole("searchbox", { name: "Search products" });
+  await expect(search).toHaveCSS("color-scheme", "dark");
+  await expect(page.getByRole("button", { name: "Remove filter: Products outside pre-sale" })).toBeVisible();
+  await search.dispatchEvent("compositionstart");
+  await search.fill("هدفون");
+  await page.waitForTimeout(425); // Composition must outlast the debounce without applying its draft.
+  await expect(page).toHaveURL(/\?presale=false$/);
+  await search.dispatchEvent("compositionend");
+  await expect.poll(() => new URL(page.url()).searchParams.get("s")).toBe("هدفون");
+  await expect(search).toHaveCSS("direction", "rtl");
+  await expect(page.getByRole("heading", { name: "No products found" })).toBeVisible();
+
+  const filters = page.getByRole("button", { name: "Filters", exact: true });
+  await filters.focus();
+  await filters.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Filters" });
+  await expect(dialog.getByRole("button", { name: "Close filters" })).toBeFocused();
+  const available = dialog.getByRole("checkbox", { name: "Available products" });
+  await available.focus();
+  await available.press("Space");
+  await expect.poll(() => new URL(page.url()).searchParams.get("available-products")).toBe("true");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(filters).toBeFocused();
+
+  const sort = page.getByRole("combobox", { name: "Sort by" });
+  await sort.focus();
+  await sort.press("Home");
+  await sort.press("ArrowDown");
+  await expect.poll(() => new URL(page.url()).searchParams.get("sort")).toBe("default");
+  expect(new URL(page.url()).searchParams.get("s")).toBe("هدفون");
+  await page.getByRole("button", { name: "Clear filters", exact: true }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.has("presale")).toBe(false);
+  await expect.poll(() => new URL(page.url()).searchParams.has("available-products")).toBe(false);
+  await expect(page.getByRole("link", { name: /هدفون استودیو/ })).toBeVisible();
+});
+
+test("applies the payable price range on mobile and preserves it across pages and Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/products/category/audio?available-products=true&min-price=25&max-price=44.96");
+  const results = page.getByRole("region", { name: "Product results" });
+  await expect(results.getByText("10 products", { exact: true })).toBeVisible();
+  await expect(results.getByRole("link", { name: /Studio Headphones/ })).toBeVisible();
+  const nextPage = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return url.pathname === "/api/store/products" && url.searchParams.get("page") === "2";
+  });
+  await results.getByRole("button", { name: "Load more" }).scrollIntoViewIfNeeded();
+  const query = new URL((await nextPage).url()).searchParams;
+  expect(query.get("minPrice")).toBe("25");
+  expect(query.get("maxPrice")).toBe("44.96");
+  expect(query.get("available")).toBe("true");
+  await expect(results.getByRole("link", { name: /هدفون استودیو/ })).toBeVisible();
+  await expect(results.getByRole("link", { name: /Desk Accessory 10\b/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Filters" });
+  const minimum = dialog.getByRole("textbox", { name: "Minimum price" });
+  await expect(dialog.getByRole("textbox", { name: "Maximum price" })).toHaveValue("44.96");
+  await expect(minimum).toHaveValue("25");
+  await minimum.fill("45");
+  await minimum.press("Enter");
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(page).toHaveURL(/min-price=25/);
+
+  await minimum.fill("44.96");
+  await minimum.press("Enter");
+  await expect(page).toHaveURL(/min-price=44\.96/);
+  await dialog.getByRole("button", { name: "Close filters" }).click();
+  await expect(results.getByText("1 product", { exact: true })).toBeVisible();
+  await expect(results.getByRole("link", { name: /Studio Headphones/ })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/min-price=25/);
+  await expect(results.getByText("10 products", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Remove price filter/ }).click();
+  await expect(page).toHaveURL(/\?available-products=true$/);
+});
+
+test("keeps catalog controls available after an outage", async ({ page, request }) => {
+  await request.post(`${fixture}/__test/outage`, { data: { active: true } });
+  try {
+    await page.goto("/products?s=Studio");
+    await expect(page.getByRole("searchbox", { name: "Search products" })).toHaveValue("Studio");
+    await expect(page.getByRole("region", { name: "Product results" }).getByRole("alert")).toBeVisible();
+  } finally {
+    await request.post(`${fixture}/__test/outage`, { data: { active: false } });
+  }
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("link", { name: /Studio Headphones/ })).toBeVisible();
+});
+
+test("filters by payable price, returns after login and places an order for a sellable variant", async ({ page, context }) => {
+  await page.goto("/products?available-products=true");
+  await page.getByRole("textbox", { name: "Minimum price" }).fill("44.96");
+  await page.getByRole("textbox", { name: "Maximum price" }).fill("44.96");
+  await page.getByRole("button", { name: "Apply price" }).click();
+  await expect(page).toHaveURL(/min-price=44\.96.*max-price=44\.96/);
+  const results = page.getByRole("region", { name: "Product results" });
+  await expect(results.getByText("1 product", { exact: true })).toBeVisible();
+  await results.getByRole("link", { name: /Studio Headphones/ }).click();
   await page.getByRole("link", { name: "First log in" }).click();
   await expect(page).toHaveURL(/returnTo=%2Fproducts%2F1/);
   const loginResponse = page.waitForResponse((response) => response.url().endsWith("/auth/login"));
@@ -83,9 +281,12 @@ test("returns after login, selects a sellable variant and places an order", asyn
   await page.getByRole("link", { name: "Shopping cart" }).click();
   await expect(page.getByText(/Line total:.*44\.96/)).toBeVisible();
 
-  const checkout = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/orders"));
+  const checkout = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/orders"));
   await page.getByRole("button", { name: "Complete Purchase" }).click();
-  expect((await checkout).headers()["idempotency-key"]).toMatch(/^[a-z0-9-]{36}$/);
+  const orderResponse = await checkout;
+  expect(orderResponse.status()).toBe(201);
+  expect(orderResponse.request().headers()["idempotency-key"]).toMatch(/^[a-z0-9-]{36}$/);
+  expect(await orderResponse.json()).toMatchObject({ total: "44.96", status: "PLACED" });
   await expect(page).toHaveURL(/\/userPanel\/purchases$/);
   await expect(page.getByRole("link", { name: /Studio Headphones/ })).toBeVisible();
 

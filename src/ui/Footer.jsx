@@ -1,8 +1,10 @@
 import Link from "next/link";
 import Logo from "./Logo";
 import { Email, GitHub, Telegram } from "@mui/icons-material";
+import { storeCopy } from "./store-copy";
 
-function Footer() {
+function Footer({ locale }) {
+  const copy = storeCopy[locale];
   return (
     <footer className="border-t bg-gray-100 py-5 text-gray-900">
       <section className="mx-auto flex max-w-7xl flex-col gap-6 px-5">
@@ -35,15 +37,13 @@ function Footer() {
         </div>
         <div>
           <p className="text-center text-xs font-semibold leading-loose xs:text-sm xs:leading-7 sm:text-[15px]">
-            Welcome to AMIN STORE! Discover a wide range of top-quality products
-            at unbeatable prices. Enjoy fast delivery and excellent customer
-            service.
+            {copy.welcome}
           </p>
         </div>
         <div className="h-[2.5px] w-full bg-gradient-to-l from-transparent via-violet-500 via-50% to-transparent"></div>
         <div>
           <span className="text-center text-[11px] 450:text-sm">
-            @Copyright 2024 All rights reserved - AMiN STORE
+            {copy.copyright}
           </span>
         </div>
       </section>

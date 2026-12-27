@@ -8,7 +8,7 @@ import VerticalNav from "./VerticalNav";
 import Logo from "./Logo";
 import Navbar from "./Navbar";
 
-function StoreHeader() {
+function StoreHeader({ locale }) {
   const { user, isLoading } = useGetUser();
 
   const { cartProducts, isLoading: gettingCartItems } = useGetUserCartItems({
@@ -23,16 +23,18 @@ function StoreHeader() {
           <Logo />
 
           <VerticalNav>
-            <VerticalNav.Toggle cartProductLength={cartProductLength} />
+            <VerticalNav.Toggle locale={locale} cartProductLength={cartProductLength} />
             <VerticalNav.Window
+              locale={locale}
               user={user}
               cartProductLength={cartProductLength}
             />
             <VerticalNav.Overlay />
-            <VerticalNav.CategoryModal />
+            <VerticalNav.CategoryModal locale={locale} />
           </VerticalNav>
 
           <Navbar
+            locale={locale}
             user={user}
             isLoading={isLoading}
             cartProductLength={cartProductLength}

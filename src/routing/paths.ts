@@ -2,6 +2,16 @@ export const productPath = (id: number | string) => `/products/${encodeURICompon
 export const articlePath = (id: number | string) => `/articles/${encodeURIComponent(id)}`;
 export const categoryPath = (category: string) =>
   `/products/category/${encodeURIComponent(category.replaceAll(" ", "-"))}`;
+export type Locale = "en" | "fa";
+export function catalogPath(locale: Locale, category?: string) {
+  const path = category ? categoryPath(category) : "/products";
+  return locale === "fa" ? `/fa${path}` : path;
+}
+
+export function catalogAlternates(category?: string) {
+  return { en: catalogPath("en", category), fa: catalogPath("fa", category) };
+}
+
 export const panelPath = (page = "accountDetails") => `/userPanel/${page}`;
 
 export function getReturnPath(path: string | null) {
