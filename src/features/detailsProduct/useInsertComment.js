@@ -6,13 +6,13 @@ import { useParams } from "next/navigation";
 export function useInsertComment(locale) {
   const queryClient = useQueryClient();
   const { productId } = useParams();
-  const { mutate: insertComment } = useMutation({
-    mutationFn: ({ ...commentInfo }) =>
-      insertCommentApi({ ...commentInfo, productId }),
+  const { mutate: insertComment, isPending } = useMutation({
+    mutationFn: ({ ...commentInfo }) => insertCommentApi({ ...commentInfo, productId }),
 
     onSuccess() {
       toast.success(
-        locale === "fa" ? "نظر شما ثبت شد و پس از بررسی نمایش داده می‌شود."
+        locale === "fa"
+          ? "نظر شما ثبت شد و پس از بررسی نمایش داده می‌شود."
           : "Your comment has been submitted. It will be displayed after review.",
         { autoClose: 5000 },
       );
@@ -23,5 +23,5 @@ export function useInsertComment(locale) {
     },
   });
 
-  return { insertComment };
+  return { insertComment, isPending };
 }

@@ -1,35 +1,112 @@
-import { getImageProps } from "next/image";
-import { HiOutlineRocketLaunch } from "react-icons/hi2";
-import desktop from "../../../public/hero.webp";
-import mobile from "../../../public/hero-mobile.webp";
+"use client";
 
-export default function HeroSection() {
-  const { props: wide } = getImageProps({ src: desktop, alt: "", sizes: "100vw" });
-  const { props: narrow } = getImageProps({
-    src: mobile, alt: "", sizes: "(max-width: 400px) 100vw, 384px",
-    fetchPriority: "high", loading: "eager",
-  });
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { FiArrowLeft, FiArrowRight, FiCamera, FiHeadphones, FiWatch } from "react-icons/fi";
+import { catalogPath, type Locale } from "@/routing/paths";
+import styles from "./home.module.css";
+
+const campaigns = [
+  {
+    image: "sound",
+    icon: FiHeadphones,
+    en: { label: "Audio essentials", title: ["Sound you", "can feel."], action: "Shop audio" },
+    fa: { label: "دنیای صدا", title: ["صدا را", "حس کن."], action: "خرید هدفون" },
+    slug: "audio",
+    search: "headphone",
+  },
+  {
+    image: "camera",
+    icon: FiCamera,
+    en: { label: "Photography", title: ["Find your", "focus."], action: "Shop cameras" },
+    fa: { label: "عکاسی", title: ["لحظه را", "ثبت کن."], action: "خرید دوربین" },
+    slug: "cameras",
+    search: "camera",
+  },
+  {
+    image: "watch",
+    icon: FiWatch,
+    en: { label: "Wearables", title: ["Keep your", "pace."], action: "Shop watches" },
+    fa: { label: "ساعت هوشمند", title: ["با زمان", "همگام شو."], action: "خرید ساعت" },
+    slug: "watches",
+    search: "watch",
+  },
+];
+
+export default function HeroSection({ slugs, locale }: { slugs: string[]; locale: Locale }) {
+  const [index, setIndex] = useState(0);
+  const campaign = campaigns[index];
+  const copy = campaign[locale];
+  const fa = locale === "fa";
+  const href = slugs.includes(campaign.slug)
+    ? catalogPath(locale, campaign.slug)
+    : catalogPath(locale) + "?s=" + campaign.search;
+  function step(direction: number) {
+    setIndex((current) => (current + direction + campaigns.length) % campaigns.length);
+  }
+
   return (
-    <section className="relative isolate mx-auto md:min-h-dvh">
-      <div className="flex flex-col gap-5 px-5 pt-10 sm:gap-7 md:pt-14 lg:pt-20">
-        <h1 className="text-center text-3xl font-bold uppercase tracking-widest xs:text-4xl sm:text-5xl lg:text-6xl">
-          Hello world<span className="sr-only">, welcome to Amin Store</span>
-        </h1>
-        <picture className="mx-auto block w-full max-w-sm md:absolute md:inset-0 md:-z-10 md:max-w-none">
-          <source media="(min-width: 768px)" srcSet={wide.srcSet} sizes={wide.sizes} />
-          <img {...narrow} alt="" className="h-auto w-full md:h-full md:object-cover" />
-        </picture>
-        <p className="mx-auto max-w-xl text-pretty text-center text-sm font-medium leading-6 xs:text-lg xs:!leading-8 sm:text-xl">
-          Welcome to AMIN STORE! Discover a wide range of top-quality products
-          at unbeatable prices. Enjoy fast delivery and excellent customer service.
+    <section
+      data-image={campaign.image}
+      className={styles.hero}
+      aria-label={fa ? "پیشنهادهای فروشگاه" : "Featured collections"}
+      aria-roledescription={fa ? "اسلایدها" : "carousel"}
+    >
+      <picture>
+        {campaign.image === "sound" && (
+          <source media="(max-width: 680px)" srcSet="/campaigns/sound-mobile.webp" />
+        )}
+        <Image
+          className={styles.image}
+          src={`/campaigns/${campaign.image}.webp`}
+          fill
+          unoptimized
+          loading="eager"
+          fetchPriority="high"
+          alt=""
+        />
+      </picture>
+      <div className={styles.message} aria-live="polite" aria-atomic="true">
+        <p>
+          <campaign.icon aria-hidden />
+          {copy.label}
         </p>
-        <div className="flex justify-center">
-          <a href="#last-products" className="flex items-center gap-3 rounded-full bg-gradient-to-r from-[#663dff] to-[#aa00ff] px-3 py-1 text-base font-medium uppercase text-white xs:text-xl sm:text-2xl">
-            <HiOutlineRocketLaunch aria-hidden />
-            Get started
-            <HiOutlineRocketLaunch aria-hidden />
-          </a>
-        </div>
+        <h1>
+          {copy.title[0]}
+          <br />
+          {copy.title[1]}
+        </h1>
+        <Link href={href} className="action hero-action">
+          {copy.action}
+          <FiArrowRight className="rtl:rotate-180" />
+        </Link>
+      </div>
+      <div className={styles.indicators}>
+        {campaigns.map((item, i) => (
+          <button
+            key={item.slug}
+            aria-label={item[locale].label}
+            aria-current={index === i}
+            onClick={() => setIndex(i)}
+          />
+        ))}
+      </div>
+      <div className={styles.arrows}>
+        <button
+          className="icon-btn"
+          aria-label={fa ? "پیشنهاد قبلی" : "Previous collection"}
+          onClick={() => step(-1)}
+        >
+          <FiArrowLeft className="rtl:rotate-180" />
+        </button>
+        <button
+          className="icon-btn"
+          aria-label={fa ? "پیشنهاد بعدی" : "Next collection"}
+          onClick={() => step(1)}
+        >
+          <FiArrowRight className="rtl:rotate-180" />
+        </button>
       </div>
     </section>
   );

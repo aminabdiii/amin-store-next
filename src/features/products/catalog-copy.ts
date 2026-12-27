@@ -18,7 +18,8 @@ export function catalogMoney(value: string, locale: Locale) {
 }
 
 export function catalogPriceInput(value: string) {
-  return value.trim()
+  return value
+    .trim()
     .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
     .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
     .replaceAll("٫", ".");
@@ -29,6 +30,8 @@ export const catalogCopy = {
     filterProducts: "Filter products",
     filters: "Filters",
     closeFilters: "Close filters",
+    showResults: "Show results",
+    browse: "Browse all products",
     activeFilters: "Active filters",
     clearFilters: "Clear filters",
     removeFilter: (name: string) => `Remove filter: ${name}`,
@@ -56,8 +59,8 @@ export const catalogCopy = {
     emptyHint: "Try another search or remove a filter.",
     loading: "Loading products…",
     loadMore: "Load more",
-    shipping: ["today", "tomorrow", "later"],
-    presale: "PreSale",
+    shipping: (days: number) => `${days}-day delivery`,
+    presale: "Pre-order",
     unavailable: "Out of stock",
     discount: (value: number) => `${value}%`,
     rating: (value: string) => value,
@@ -66,6 +69,8 @@ export const catalogCopy = {
     filterProducts: "فیلتر محصولات",
     filters: "فیلترها",
     closeFilters: "بستن فیلترها",
+    showResults: "نمایش نتایج",
+    browse: "مشاهدهٔ همهٔ محصولات",
     activeFilters: "فیلترهای فعال",
     clearFilters: "پاک کردن فیلترها",
     removeFilter: (name: string) => `حذف فیلتر ${name}`,
@@ -101,7 +106,7 @@ export const catalogCopy = {
     emptyHint: "عبارت دیگری جست‌وجو کنید یا یکی از فیلترها را بردارید.",
     loading: "در حال بارگیری محصولات…",
     loadMore: "نمایش محصولات بیشتر",
-    shipping: ["امروز", "فردا", "دیرتر"],
+    shipping: (days: number) => `تحویل ${faNumber.format(days)} روزه`,
     presale: "پیش‌فروش",
     unavailable: "ناموجود",
     discount: (value: number) => faPercent.format(value / 100),

@@ -13,19 +13,29 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [localhost:3000/home](http://localhost:3000/home). Set `API_BASE_URL` to the server-reachable versioned API root and `SITE_URL` to the exact browser origin. Set both for production builds and runtime, using HTTPS for the public origin. Browser-facing media URLs come from the backend’s `MEDIA_PUBLIC_URL`. For production, run `npm run build` and `npm start`.
+Open the [English storefront](http://localhost:3000/home) or [Persian storefront](http://localhost:3000/fa/home). Set `API_BASE_URL` to the server-reachable versioned API root and `SITE_URL` to the exact browser origin. Set both for production builds and runtime, using HTTPS for the public origin. Browser-facing media URLs come from the backend’s `MEDIA_PUBLIC_URL`. `API_TIMEOUT_MS` controls the gateway timeout in milliseconds (default `8000`). For production, run `npm run build` and `npm start`. If a write returns `INVALID_ORIGIN`, compare the exact public scheme, host and port with `SITE_URL`.
 
 ## Architecture
 
-- **Rendering.** App Router Server Components call NestJS directly for the home page, the first catalog page, and article and product details. Catalog filters use the URL. Client Components handle Swiper, further catalog pages, forms, cart and dashboard state through TanStack Query. Auth and dashboard routes prerender a public loading shell and load private state in the browser.
+- **Rendering.** App Router Server Components call NestJS directly for the home page, the first catalog page, and article and product details. Catalog filters use the URL. Client Components handle further catalog pages, forms, cart and dashboard state through TanStack Query. Auth and dashboard routes prerender a public loading shell and load private state in the browser.
 - **Freshness.** Price and availability reads use `no-store`. Articles, categories and home editorial data revalidate after five minutes. Article writes through the store invalidate the article tag and affected pages immediately. Changes made directly through NestJS become visible on time-based revalidation.
 - **Session and checkout.** Next Route Handlers expose the endpoints the browser needs. The gateway checks mutation origins, keeps credentials in HttpOnly cookies and serves private data with `no-store`. Web Locks serialize rotating sessions across tabs. NestJS remains authoritative for roles, variant selection constraints, money, inventory and idempotent checkout.
-- **Search and accessibility.** Product and article pages have server-rendered titles, canonical URLs and Open Graph metadata. Filtered URLs and account routes carry `noindex`. The app serves a sitemap, legacy redirects and HTTP 404 responses for missing details. Supplied imagery and Montserrat are reused with a responsive hero, a skip link and keyboard-operable controls.
+- **Search and accessibility.** Product and article pages have server-rendered titles, canonical URLs and Open Graph metadata. Filtered URLs and account routes carry `noindex`. The app serves a sitemap, legacy redirects and HTTP 404 responses for missing details. Use the skip link and native keyboard controls for search, filters, sorting and dialogs.
 - **TypeScript.** Route modules, server data, the API gateway and session client are strict TypeScript. Existing interactive UI remains largely JSX so the layout and form behavior can carry over directly.
+
+## Storefront conventions
+
+- `StoreFrame` lets the main content grow to keep the footer at the bottom of short pages. Use logical spacing, isolate mixed-language values with `bdi` and keep direction on the document. Persian uses Vazirmatn and English uses Montserrat. Light, dark and system modes share the tokens in `src/Styles/index.css`.
+- Catalog search, sort, price range and product options live in shareable URLs. Add paired routes to `src/routing/paths.ts` when both locales are available. Admin screens are in English.
+- Articles use server-rendered pages of eight with localized dates. Authors provide the title and body in the language of publication. The editor loads when opened. NestJS sanitizes the HTML on save and removes custom inline styles. A title-only edit leaves the body and cover untouched.
+- Signed-in shoppers can save products from their detail pages. Favorites store product IDs per account in browser storage. Clearing site data removes them. There is no cross-device sync or protection from someone with access to the browser profile.
+- Checkout creates an order with payment uncollected. A timed-out confirmation may still have succeeded. Check order history before retrying. The cart waits for writes and refreshed totals, and retries of the same attempt reuse the order key. Inventory adjustments are separate submissions. Check current stock before repeating an unconfirmed adjustment.
+- Before a release, verify trusted proxy and rate-limit configuration with the API operator. The API sees the gateway as the caller by default. Keep the fixture local and use synthetic accounts only.
 
 ## Verification
 
 ```sh
+npx prettier --check --print-width 110 tests src/features/Articles src/features/UserPanel/Articles
 npm run lint
 npm run typecheck
 npm run build
@@ -33,9 +43,11 @@ npx playwright install chromium
 npm test
 ```
 
-Playwright runs the production build against a deterministic REST fixture. Tests cover server-rendered pages, metadata, mobile search, session rotation, role checks, variant selection and checkout, cache invalidation, and API error recovery. Use `PLAYWRIGHT_CHANNEL=chrome npm test` with an installed Chrome. The existing favorite-list placeholder and the backend’s order-only checkout behavior carry over. The backend’s request limits see the gateway as the caller unless the deployment supports trusted client-IP forwarding.
+Playwright starts the production build on loopback port `4310` and a disposable REST fixture on `4311`. Leave both ports free. The suite covers bilingual search, price filters, keyboard and touch navigation, session rotation, role checks, checkout recovery, favorites, admin forms and cache invalidation. Use `PLAYWRIGHT_CHANNEL=chrome npm test` with an installed Chrome. Request tracing stays off because authentication flows carry session data.
 
-## Performance
+The fixture verifies browser behavior and request shapes. Validate actual migrations, permissions, stock changes and order replay separately against an isolated, migrated NestJS database before releasing.
+
+## Historical performance comparison
 
 Build both frontends and serve them in production mode against the same seeded NestJS API. Set the Vite `VITE_API_BASE_URL` before building it and allow its preview origin through the backend’s CORS configuration. Use the same search term and visible product title for both URLs.
 
@@ -48,14 +60,14 @@ npm run benchmark -- \
 
 The benchmark uses a fresh browser context per navigation, warms each server once, alternates request order and reports raw samples and medians. JavaScript bytes count same-origin scripts observed 500 ms after page load. Treat these loopback timings as lab results for this route and dataset.
 
-Nine measured runs per build on loopback with Chrome 159, no throttling and the same NestJS revision `075cdfa`. The catalog contained 13 products and the search matched one.
+The archived benchmark predates the current UI. Nine measured runs per build on loopback with Chrome 159, no throttling and the same NestJS revision `075cdfa`. The catalog contained 13 products and the search matched one.
 
-| Median | Vite `bcbf5aa` | Next.js |
-| --- | ---: | ---: |
-| Time to first byte | 4.2 ms | 36.3 ms |
-| First contentful paint | 232 ms | 144 ms |
-| Matching product visible | 279.2 ms | 236.1 ms |
-| Encoded JavaScript observed | 185.2 KiB | 335.3 KiB |
+| Median                      | Vite `bcbf5aa` |   Next.js |
+| --------------------------- | -------------: | --------: |
+| Time to first byte          |         4.2 ms |   36.3 ms |
+| First contentful paint      |         232 ms |    144 ms |
+| Matching product visible    |       279.2 ms |  236.1 ms |
+| Encoded JavaScript observed |      185.2 KiB | 335.3 KiB |
 
 The matching product appeared 43.1 ms sooner in this run. The server-rendered route used more JavaScript and took longer to return its first byte. [Raw samples](benchmarks/catalog-local.json)
 

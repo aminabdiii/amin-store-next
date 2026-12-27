@@ -1,15 +1,8 @@
-export function buildProductUpdatePayload({
-  product,
-  values,
-  uploadedImages = [],
-  deletedImageUrls = [],
-}) {
+export function buildProductUpdatePayload({ product, values, uploadedImages = [], deletedImageUrls = [] }) {
   const images = product.images ?? [];
   const options = (product.options ?? []).map((option) => ({
     name: option.name,
-    values: option.values.map((value) =>
-      typeof value === "string" ? value : value.value,
-    ),
+    values: option.values.map((value) => (typeof value === "string" ? value : value.value)),
   }));
   const nextOptions = values.optionGroups
     ? values.optionGroups.map((option) => ({
@@ -30,9 +23,7 @@ export function buildProductUpdatePayload({
       .slice(1)
       .filter((image) => !deletedImageUrls.includes(image.url))
       .map((image) => image.id),
-    ...(values.image?.[0] ? uploadedImages.slice(1) : uploadedImages).map(
-      (image) => image.id,
-    ),
+    ...(values.image?.[0] ? uploadedImages.slice(1) : uploadedImages).map((image) => image.id),
   ].filter(Boolean);
   return {
     id: product.id,
@@ -45,22 +36,16 @@ export function buildProductUpdatePayload({
     isPreSale: values.isPreSale,
     saleEnabled: values.isAvailable,
     imageIds,
-    ...(JSON.stringify(options) !== JSON.stringify(nextOptions)
-      ? { options: nextOptions }
-      : {}),
+    ...(JSON.stringify(options) !== JSON.stringify(nextOptions) ? { options: nextOptions } : {}),
   };
 }
 
-export async function submitProductUpdate({
-  product,
-  values,
-  upload,
-  save,
-  deletedImageUrls = [],
-}) {
-  const files = [values.image?.[0], ...(values.otherImages ?? [])].filter(
-    Boolean,
+export async function submitProductUpdate({ product, values, upload, save, deletedImageUrls = [] }) {
+  const files = [values.image?.[0], ...(values.otherImages ?? [])].filter(Boolean);
+  const retained = (product.images ?? []).filter((image, index) =>
+    index === 0 ? !values.image?.[0] : !deletedImageUrls.includes(image.url),
   );
+  if (retained.length + files.length > 20) throw new Error("Choose at most 20 product images.");
   const uploadedImages = [];
   for (const file of files) uploadedImages.push(await upload(file));
   return save(

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import {
   LuUndo2,
@@ -12,8 +12,6 @@ import {
   LuTable2,
   LuListOrdered,
   LuHighlighter,
-  LuBaseline,
-  LuEraser,
   LuUnlink,
   LuCheck,
   LuX,
@@ -22,12 +20,8 @@ import {
   LuTableRowsSplit,
   LuTableColumnsSplit,
   LuTrash2,
-  LuType,
 } from "react-icons/lu";
-import {
-  articleExtensions,
-  prepareArticleHtml,
-} from "./articleEditorExtensions";
+import { articleExtensions, prepareArticleHtml } from "./articleEditorExtensions";
 import "../../../Styles/articleEditor.css";
 
 function ToolbarButton({ children, icon: Icon, label, active, ...props }) {
@@ -47,21 +41,20 @@ function ToolbarButton({ children, icon: Icon, label, active, ...props }) {
 }
 
 function ArticleEditor({ value = "", onChange }) {
-  const lastValue = useRef(value);
+  const [initialHtml] = useState(() => (typeof document === "undefined" ? value : prepareArticleHtml(value)));
   const id = useId();
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [linkError, setLinkError] = useState("");
-  const [textColor, setTextColor] = useState("#353535");
-  const [highlightColor, setHighlightColor] = useState("#fdfd77");
   const editor = useEditor({
     extensions: articleExtensions,
-    content: typeof document === "undefined" ? value : prepareArticleHtml(value),
+    content: initialHtml,
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
     editorProps: {
       attributes: {
         role: "textbox",
+        dir: "auto",
         "aria-label": "Article content",
         "aria-multiline": "true",
         class: "ck-content article-editor-content",
@@ -69,30 +62,12 @@ function ArticleEditor({ value = "", onChange }) {
     },
     onUpdate({ editor }) {
       const html = editor.isEmpty ? "" : editor.getHTML();
-      lastValue.current = html;
       onChange(html);
     },
   });
 
-  useEffect(() => {
-    if (editor && value !== lastValue.current) {
-      lastValue.current = value;
-      editor.commands.setContent(prepareArticleHtml(value), {
-        emitUpdate: false,
-      });
-    }
-  }, [editor, value]);
+  if (!editor) return <p role="status">Loading editor…</p>;
 
-  if (!editor) return null;
-
-  const fontSize = editor.getAttributes("textStyle").fontSize || "";
-  const fontSizes = [
-    ["", "Default"],
-    ["0.7em", "Tiny"],
-    ["0.85em", "Small"],
-    ["1.4em", "Big"],
-    ["1.8em", "Huge"],
-  ];
   const applyLink = () => {
     const url = linkUrl.trim();
     const chain = editor.chain().focus().extendMarkRange("link");
@@ -104,16 +79,8 @@ function ArticleEditor({ value = "", onChange }) {
 
   return (
     <div className="article-editor">
-      <div
-        className="article-editor-toolbar"
-        role="group"
-        aria-label="Article formatting"
-      >
-        <div
-          className="article-editor-toolgroup"
-          role="group"
-          aria-label="History"
-        >
+      <div className="article-editor-toolbar" role="group" aria-label="Article formatting">
+        <div className="article-editor-toolgroup" role="group" aria-label="History">
           <ToolbarButton
             label="Undo"
             icon={LuUndo2}
@@ -127,11 +94,7 @@ function ArticleEditor({ value = "", onChange }) {
             onClick={() => editor.chain().focus().redo().run()}
           />
         </div>
-        <div
-          className="article-editor-toolgroup"
-          role="group"
-          aria-label="Text style"
-        >
+        <div className="article-editor-toolgroup" role="group" aria-label="Text style">
           <select
             aria-label="Heading"
             title="Heading"
@@ -153,35 +116,8 @@ function ArticleEditor({ value = "", onChange }) {
               </option>
             ))}
           </select>
-          <label className="article-editor-size" title="Font size">
-            <LuType aria-hidden="true" focusable="false" />
-            <select
-              aria-label="Font size"
-              value={fontSize}
-              onChange={(event) => {
-                const chain = editor.chain().focus();
-                (event.target.value
-                  ? chain.setFontSize(event.target.value)
-                  : chain.unsetFontSize()
-                ).run();
-              }}
-            >
-              {fontSizes.map(([size, label]) => (
-                <option key={size} value={size}>
-                  {label}
-                </option>
-              ))}
-              {!fontSizes.some(([size]) => size === fontSize) && (
-                <option value={fontSize}>{fontSize}</option>
-              )}
-            </select>
-          </label>
         </div>
-        <div
-          className="article-editor-toolgroup"
-          role="group"
-          aria-label="Text formatting"
-        >
+        <div className="article-editor-toolgroup" role="group" aria-label="Text formatting">
           <ToolbarButton
             label="Bold"
             icon={LuBold}
@@ -200,66 +136,14 @@ function ArticleEditor({ value = "", onChange }) {
             active={editor.isActive("underline")}
             onClick={() => editor.chain().focus().toggleUnderline().run()}
           />
-        </div>
-        <div
-          className="article-editor-toolgroup"
-          role="group"
-          aria-label="Colors"
-        >
-          <label className="article-editor-color" title="Text color">
-            <LuBaseline aria-hidden="true" focusable="false" />
-            <span
-              className="article-editor-color-indicator"
-              style={{
-                backgroundColor:
-                  editor.getAttributes("textStyle").color || textColor,
-              }}
-            />
-            <input
-              aria-label="Text color"
-              type="color"
-              value={textColor}
-              onChange={(event) => {
-                setTextColor(event.target.value);
-                editor.chain().focus().setColor(event.target.value).run();
-              }}
-            />
-          </label>
-          <label className="article-editor-color" title="Highlight color">
-            <LuHighlighter aria-hidden="true" focusable="false" />
-            <span
-              className="article-editor-color-indicator"
-              style={{
-                backgroundColor:
-                  editor.getAttributes("highlight").color || highlightColor,
-              }}
-            />
-            <input
-              aria-label="Highlight color"
-              type="color"
-              value={highlightColor}
-              onChange={(event) => {
-                setHighlightColor(event.target.value);
-                editor
-                  .chain()
-                  .focus()
-                  .setHighlight({ color: event.target.value })
-                  .run();
-              }}
-            />
-          </label>
           <ToolbarButton
-            label="Clear highlight"
-            icon={LuEraser}
-            disabled={!editor.isActive("highlight")}
-            onClick={() => editor.chain().focus().unsetHighlight().run()}
+            label="Highlight"
+            icon={LuHighlighter}
+            active={editor.isActive("highlight")}
+            onClick={() => editor.chain().focus().toggleHighlight().run()}
           />
         </div>
-        <div
-          className="article-editor-toolgroup"
-          role="group"
-          aria-label="Lists and blocks"
-        >
+        <div className="article-editor-toolgroup" role="group" aria-label="Lists and blocks">
           <ToolbarButton
             label="Numbered list"
             icon={LuListOrdered}
@@ -278,11 +162,7 @@ function ArticleEditor({ value = "", onChange }) {
             onClick={() => editor.chain().focus().setHorizontalRule().run()}
           />
         </div>
-        <div
-          className="article-editor-toolgroup"
-          role="group"
-          aria-label="Insert"
-        >
+        <div className="article-editor-toolgroup" role="group" aria-label="Insert">
           <ToolbarButton
             label="Link"
             icon={LuLink}
@@ -299,21 +179,13 @@ function ArticleEditor({ value = "", onChange }) {
             label="Insert table"
             icon={LuTable2}
             onClick={() =>
-              editor
-                .chain()
-                .focus()
-                .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-                .run()
+              editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
             }
           />
         </div>
       </div>
       {editor.isActive("table") && (
-        <div
-          className="article-editor-tabletools"
-          role="group"
-          aria-label="Table editing"
-        >
+        <div className="article-editor-tabletools" role="group" aria-label="Table editing">
           <span className="article-editor-context-label">
             <LuTable2 aria-hidden="true" />
             Table

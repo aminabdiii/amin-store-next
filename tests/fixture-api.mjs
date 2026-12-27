@@ -1,36 +1,127 @@
 import { createServer } from "node:http";
-import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { discountedPrice } from "../src/utils/money.js";
 
-const category = { id: 1, title: "Audio", slug: "audio" };
+const port = Number(process.env.STORE_FIXTURE_PORT || 4311);
+const media = new Map();
+function image(name) {
+  const path = `/media/${name}.webp`;
+  if (!media.has(path)) media.set(path, readFileSync(new URL(`./media/${name}.webp`, import.meta.url)));
+  return { id: name, url: `http://127.0.0.1:${port}${path}` };
+}
+const categories = ["Audio", "Watches", "Cameras", "Speakers", "Gaming", "Keyboards"].map((title, index) => {
+  const slug = title.toLowerCase();
+  return { id: index + 1, title, slug, image: image(slug) };
+});
+const category = categories[0];
 const product = {
-  id: 1, title: "Studio Headphones", description: "Closed-back studio headphones.",
-  price: "49.95", discount: 10, rating: "4.50", views: 10, currency: "USD",
-  shippingLeadDays: 2, isPreSale: false, saleEnabled: true, isAvailable: true,
-  category, images: [], options: [{ id: 1, name: "color", values: [
-    { id: 1, value: "Black" }, { id: 2, value: "White" },
-  ] }],
+  id: 1,
+  title: "Studio Headphones",
+  description: "Closed-back studio headphones.",
+  price: "49.95",
+  discount: 10,
+  rating: "4.50",
+  views: 10,
+  currency: "USD",
+  shippingLeadDays: 2,
+  isPreSale: false,
+  saleEnabled: true,
+  isAvailable: true,
+  category,
+  images: [category.image],
+  options: [
+    {
+      id: 1,
+      name: "color",
+      values: [
+        { id: 1, value: "Black" },
+        { id: 2, value: "White" },
+      ],
+    },
+  ],
   variants: [
     { id: 41, stock: 5, options: { color: "Black" } },
     { id: 42, stock: 0, options: { color: "White" } },
   ],
 };
-const products = [product, ...Array.from({ length: 10 }, (_, index) => ({
-  ...product, id: index + 2, title: index === 8 ? "هدفون استودیو" : `Desk Accessory ${index + 1}`, discount: 0, price: "25.00",
-  isPreSale: index === 8,
-  isAvailable: index !== 9,
-  saleEnabled: index !== 9,
-  variants: index === 9 ? product.variants.map((variant) => ({ ...variant, stock: 0 })) : product.variants,
-}))];
+const highlights = categories.slice(1).map((category, index) => ({
+  ...product,
+  id: 12 + index,
+  category,
+  images: [category.image],
+  title: [
+    "Sport Watch",
+    "Compact Mirrorless Camera",
+    "Portable Speaker",
+    "Wireless Controller",
+    "Mechanical Keyboard",
+  ][index],
+  description: [
+    "Track workouts and daily activity on your wrist.",
+    "A compact interchangeable-lens camera for everyday photography.",
+    "Portable wireless audio with a woven carrying strap.",
+    "A wireless game controller with dual analog sticks.",
+    "A compact keyboard with tactile switches.",
+  ][index],
+  price: ["189.00", "479.00", "69.00", "84.00", "125.00"][index],
+  discount: index % 2 ? 15 : 0,
+}));
+const products = [
+  product,
+  ...highlights,
+  ...Array.from({ length: 10 }, (_, index) => ({
+    ...product,
+    id: index + 2,
+    description: "",
+    title: index === 8 ? "هدفون استودیو" : `Desk Accessory ${index + 1}`,
+    discount: 0,
+    price: "25.00",
+    isPreSale: index === 8,
+    images: [image(["earbuds", "mice", "power", "speakers", "keyboards"][index % 5])],
+    isAvailable: index !== 9,
+    saleEnabled: index !== 9,
+    variants: index === 9 ? product.variants.map((variant) => ({ ...variant, stock: 0 })) : product.variants,
+  })),
+].map((item) => ({
+  ...item,
+  variants: item.variants.map((variant) => ({ ...variant, id: variant.id + 2 * (item.id - 1) })),
+}));
 const articles = [
-  { id: 2, title: "Listening guide", content: "<p>Sound for everyday work.</p>", image: null },
-  { id: 1, title: "Choosing headphones", content: "<p>Find your fit.</p>", image: null },
+  {
+    id: 2,
+    title: "Listening guide",
+    createdAt: "2026-03-16T12:00:00Z",
+    content:
+      "<p>Sound for everyday work.</p><h2>Start with your space</h2><p>A busy train, a shared office and a quiet room each call for a different fit. Try your usual listening position before choosing a pair.</p><blockquote>Comfort matters most on the longest days.</blockquote>",
+    image: { url: "/campaigns/sound.webp" },
+  },
+  {
+    id: 1,
+    title: "Choosing headphones",
+    createdAt: "2026-02-10T12:00:00Z",
+    content:
+      "<p>Find your fit.</p><p>Compare the ear cushions, the headband and the weight before you decide. If you wear glasses, check the pressure around your ears.</p><h2>Compare designs</h2><table><thead><tr><th>Design</th><th>Where it works</th></tr></thead><tbody><tr><td>Over-ear</td><td>At a desk</td></tr><tr><td>In-ear</td><td>On the move</td></tr></tbody></table>",
+    image: image("audio"),
+  },
 ];
 const users = new Map();
-for (const [username, role] of [["customer", "CUSTOMER"], ["admin", "ADMIN"]]) {
+const registrations = new Map();
+for (const [username, role] of [
+  ["customer", "CUSTOMER"],
+  ["admin", "ADMIN"],
+]) {
   const email = `${username}@example.test`;
-  users.set(email, { id: randomUUID(), username, fullName: `Fixture ${username}`, email, role,
-    createdAt: "2026-01-01T00:00:00.000Z", avatar: null });
+  users.set(email, {
+    id: randomUUID(),
+    username,
+    fullName: `Fixture ${username}`,
+    email,
+    role,
+    active: true,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    avatar: null,
+  });
 }
 const tokens = new Map();
 const refreshes = new Map();
@@ -52,6 +143,10 @@ createServer(async (req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
   const path = url.pathname.replace(/^\/api\/v1/, "");
   const method = req.method;
+  if (media.has(path)) {
+    res.writeHead(200, { "Content-Type": "image/webp" });
+    return res.end(media.get(path));
+  }
   function json(status, body) {
     res.writeHead(status, { "Content-Type": "application/json" });
     res.end(body === undefined ? undefined : JSON.stringify(body));
@@ -84,13 +179,29 @@ createServer(async (req, res) => {
 
   if (path === "/auth/login" || path === "/auth/register") {
     const values = await body();
+    if (typeof values.password !== "string" || !values.password || values.password.length > 128)
+      return error(400, "INVALID_INPUT");
     if (path.endsWith("register")) {
       if (users.has(values.email)) return error(409, "EMAIL_EXISTS");
-      users.set(values.email, { id: randomUUID(), username: values.username, email: values.email,
-        fullName: values.fullName, role: "CUSTOMER", createdAt: "2026-01-01T00:00:00.000Z", avatar: null });
+      users.set(values.email, {
+        id: randomUUID(),
+        username: values.username,
+        email: values.email,
+        fullName: values.fullName,
+        role: "CUSTOMER",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        avatar: null,
+      });
+      const { id } = users.get(values.email);
+      registrations.set(id, scryptSync(values.password, id, 32));
     }
     const user = users.get(values.email);
-    if (!user || values.password !== "valid-password-123") return error(401, "INVALID_CREDENTIALS");
+    if (!user) return error(401, "INVALID_CREDENTIALS");
+    const registered = registrations.get(user.id);
+    const valid = registered
+      ? timingSafeEqual(registered, scryptSync(values.password, user.id, 32))
+      : process.env.STORE_TEST_PASSWORD && values.password === process.env.STORE_TEST_PASSWORD;
+    if (!valid) return error(401, "INVALID_CREDENTIALS");
     return json(path.endsWith("register") ? 201 : 200, pair(user));
   }
   if (path === "/auth/refresh") {
@@ -112,17 +223,19 @@ createServer(async (req, res) => {
     const maxPrice = url.searchParams.get("maxPrice");
     const filtered = products.filter((p) => {
       const price = Number(discountedPrice(p.price, p.discount));
-      return (!search || p.title.toLowerCase().includes(search)) &&
+      return (
+        (!search || p.title.toLowerCase().includes(search)) &&
         (available === null || String(p.isAvailable) === available) &&
         (preSale === null || String(p.isPreSale) === preSale) &&
         (discounted === null || String(p.discount > 0) === discounted) &&
         (minPrice === null || price >= Number(minPrice)) &&
         (maxPrice === null || price <= Number(maxPrice)) &&
-        (!url.searchParams.has("category") || p.category.slug === url.searchParams.get("category"));
+        (!url.searchParams.has("category") || p.category.slug === url.searchParams.get("category"))
+      );
     });
     return page(filtered);
   }
-  if (path === "/categories") return page([category]);
+  if (path === "/categories") return page(categories);
   if (path === "/articles") return page(articles);
   if (/^\/articles\/\d+$/.test(path)) {
     const article = articles.find(({ id }) => id === Number(path.split("/").at(-1)));
@@ -132,7 +245,8 @@ createServer(async (req, res) => {
     const item = products.find((p) => p.id === Number(path.split("/").at(-1)));
     return item ? json(200, item) : error(404, "NOT_FOUND");
   }
-  if (path.endsWith("/related")) return page(products.slice(1, 3));
+  if (path.endsWith("/related"))
+    return page(products.filter((item) => item.id !== Number(path.split("/")[2])).slice(0, 4));
   if (path.endsWith("/reviews") && method === "GET" && !path.startsWith("/admin/")) return page([]);
   if (path.endsWith("/views")) return json(204);
   if (["/faqs", "/brands", "/features"].includes(path)) return page([]);
@@ -148,6 +262,9 @@ createServer(async (req, res) => {
   }
   if (path === "/auth/password") return error(401, "INVALID_PASSWORD");
   if (path === "/users/me") return json(200, user);
+  if (method === "GET" && path === "/admin/products") return page(products);
+  if (method === "GET" && path === "/admin/orders") return page([...orders.values()].flat());
+  if (method === "GET" && path === "/admin/reviews") return page([]);
   if (path === "/admin/users") return page([...users.values()]);
   if (path === "/admin/articles/2" && method === "PATCH") {
     Object.assign(articles[0], await body());
@@ -155,29 +272,49 @@ createServer(async (req, res) => {
   }
   if (path === "/reviews") return json(201, { approved: false });
 
-  let quantity = carts.get(user.id) || 0;
-  if (path === "/cart/items" && method === "POST") {
-    const item = await body();
-    if (item.variantId !== 41 || item.quantity !== 1 || Object.keys(item).length !== 2) {
+  const cart = carts.get(user.id) ?? new Map();
+  if (path.startsWith("/cart/items") && (method === "POST" || method === "PATCH")) {
+    const data = await body();
+    const variantId = method === "POST" ? data.variantId : Number(path.split("/").at(-1));
+    const selected = products.find((p) => p.variants.some((v) => v.id === variantId));
+    const variant = selected?.variants.find((v) => v.id === variantId);
+    const quantity = data.quantity;
+    if (
+      !selected?.isAvailable ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > variant.stock ||
+      (method === "POST" && Object.keys(data).length !== 2)
+    )
       return error(400, "INVALID_VARIANT");
-    }
-    quantity++;
-    carts.set(user.id, quantity);
-  } else if (path === "/cart/items/41" && method === "PATCH") {
-    quantity = (await body()).quantity;
-    carts.set(user.id, quantity);
+    const netUnitPrice = discountedPrice(selected.price, selected.discount);
+    cart.set(variantId, {
+      id: variantId,
+      variantId,
+      productId: selected.id,
+      title: selected.title,
+      imageUrl: selected.images[0].url,
+      options: variant.options,
+      quantity,
+      price: selected.price,
+      netUnitPrice,
+      lineTotal: ((Number(netUnitPrice.replace(".", "")) * quantity) / 100).toFixed(2),
+      discount: selected.discount,
+      isAvailable: true,
+      stock: variant.stock,
+    });
+    carts.set(user.id, cart);
   } else if (method === "DELETE" && path.startsWith("/cart")) {
-    quantity = 0;
-    carts.delete(user.id);
+    if (path.startsWith("/cart/items/")) cart.delete(Number(path.split("/").at(-1)));
+    else cart.clear();
   }
 
-  const total = (quantity * 44.96).toFixed(2);
-  const items = quantity ? [{
-    id: 41, variantId: 41, productId: 1, title: product.title, imageUrl: null,
-    options: { color: "Black" }, quantity, price: product.price, netUnitPrice: "44.96",
-    lineTotal: total, discount: 10, isAvailable: true, stock: 5,
-  }] : [];
-  if (path.startsWith("/cart")) return json(200, { cartItems: items, total, currency: "USD", requiresResolution: false });
+  const items = [...cart.values()];
+  const total = (items.reduce((sum, item) => sum + Number(item.lineTotal.replace(".", "")), 0) / 100).toFixed(
+    2,
+  );
+  if (path.startsWith("/cart"))
+    return json(200, { cartItems: items, total, currency: "USD", requiresResolution: false });
 
   if (path === "/orders") {
     const history = orders.get(user.id) || [];
@@ -185,10 +322,16 @@ createServer(async (req, res) => {
     const key = req.headers["idempotency-key"];
     const previous = history.find((order) => order.key === key);
     if (previous) return json(201, previous);
-    if (!key || Object.keys(await body()).length || !quantity) return error(422, "INVALID_ORDER");
+    if (!key || Object.keys(await body()).length || !items.length) return error(422, "INVALID_ORDER");
     const order = {
-      key, id: history.length + 1, total, currency: "USD", status: "PLACED", paymentStatus: "NOT_COLLECTED",
-      createdAt: "2026-01-01T00:00:00.000Z", deliveryDate: "2026-01-03",
+      key,
+      id: history.length + 1,
+      total,
+      currency: "USD",
+      status: "PLACED",
+      paymentStatus: "NOT_COLLECTED",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      deliveryDate: "2026-01-03",
       items: items.map((item) => ({ ...item, unitPrice: item.price })),
     };
     history.unshift(order);
@@ -197,4 +340,4 @@ createServer(async (req, res) => {
     return json(201, order);
   }
   return error(404, "NOT_FOUND");
-}).listen(4311, "127.0.0.1");
+}).listen(port, "127.0.0.1");

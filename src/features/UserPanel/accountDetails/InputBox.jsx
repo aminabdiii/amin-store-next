@@ -1,12 +1,4 @@
-function InputBox({
-  title,
-  type = "text",
-  defaultValue,
-  isDisabled = false,
-  id,
-  className,
-  register,
-}) {
+function InputBox({ title, type = "text", defaultValue, isDisabled = false, id, className = "", register }) {
   return (
     <div className={`w-full space-y-3 ${className}`}>
       <label htmlFor={id} className="text-base font-medium">
@@ -16,9 +8,8 @@ function InputBox({
         type={type}
         id={id}
         defaultValue={defaultValue}
-        className={`h-12 w-full rounded-xl px-3 text-sm outline-none ring-gray-300 focus:ring-1 sm:h-14 sm:text-base ${isDisabled ? "cursor-not-allowed bg-gray-200" : "bg-gray-100"}`}
+        className="mt-1 h-12 w-full rounded-xl border px-4 disabled:bg-[var(--soft)] disabled:text-[var(--muted)]"
         disabled={isDisabled}
-        placeholder={`enter your ${title}`}
         {...register}
       />
     </div>

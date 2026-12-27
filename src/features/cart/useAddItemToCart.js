@@ -6,17 +6,14 @@ import { toast } from "react-toastify";
 export function useAddItemToCart(locale = "en") {
   const queryClient = useQueryClient();
   const { mutate: addToCart, isPending } = useMutation({
+    mutationKey: ["cart"],
     mutationFn: addItemToCartApi,
-
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["cart"],
-      });
-
-      toast.success(locale === "fa" ? "به سبد خرید اضافه شد." : "added successfully!", {
+      toast.success(locale === "fa" ? "به سبد خرید اضافه شد." : "Added to cart.", {
         autoClose: 3600,
       });
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["cart"] }),
     onError: (error) => {
       showDialog({
         status: "error",

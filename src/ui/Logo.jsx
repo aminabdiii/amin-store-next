@@ -1,19 +1,14 @@
-import Link from "next/link";
 import Image from "next/image";
-import { catalogPath } from "../routing/paths";
+import Link from "next/link";
+import { homePath } from "@/routing/paths";
 
-function Logo({ locale = "en" }) {
+export default function Logo({ locale = "en" }) {
   return (
-    <Link
-      href={locale === "fa" ? catalogPath(locale) : "/home"}
-      className="flex select-none items-center justify-center gap-3"
-    >
-      <Image src="/logo.webp" width={56} height={56} className="size-14 object-contain" alt="" />
-      <span className="base-gradient bg-gradient-to-r bg-clip-text text-lg font-bold text-transparent">
-        AMiN <br /> STORE
+    <Link href={homePath(locale)} className="wordmark" dir="ltr" lang="en" aria-label="Amin Store">
+      <Image src="/brand/mark.png" className="brand-mark" width={64} height={64} alt="" unoptimized />
+      <span>
+        amin<span className="brand-period">.</span>store
       </span>
     </Link>
   );
 }
-
-export default Logo;

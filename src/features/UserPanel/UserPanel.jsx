@@ -1,187 +1,123 @@
 "use client";
-
-import ContentBoundary from "../../ui/ContentBoundary";
-import {
-  HiOutlineBookOpen,
-  HiOutlineShoppingBag,
-  HiOutlineShoppingCart,
-  HiOutlineSquares2X2,
-  HiOutlineUser,
-  HiOutlineUsers,
-} from "react-icons/hi2";
-import { FaRegComments } from "react-icons/fa6";
-
-import Link from "next/link";
-import { Logout } from "@mui/icons-material";
-import { useGetUser } from "../../hooks/useGetUser";
-import { useGetUserCartItems } from "../cart/useGetUserCartItems";
-import { HiOutlineHeart } from "react-icons/hi";
-import { useLogout } from "./useLogout";
-import { Skeleton } from "@mui/material";
-import { useGetUserRole } from "../../hooks/useGetUserRole";
-
-import Logo from "../../ui/Logo";
-import UserPanelVerticalNav from "./UserPanelVerticalNav";
-import { showDialog } from "../../ui/dialogs/dialogService";
-
+import Select from "@/ui/Select";
 import { Suspense } from "react";
-import UserPanelAsideItem from "../../ui/UserPanelAsideItem";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  FiBookOpen,
+  FiHeart,
+  FiLogOut,
+  FiMessageSquare,
+  FiPackage,
+  FiShoppingBag,
+  FiShoppingCart,
+  FiUser,
+  FiUsers,
+} from "react-icons/fi";
+import ContentBoundary from "../../ui/ContentBoundary";
+import Preferences from "../../ui/Preferences";
+import Logo from "../../ui/Logo";
 import PageLoader from "../../ui/PageLoader";
 import QueryError from "../../ui/QueryError";
+import { showDialog } from "../../ui/dialogs/dialogService";
+import { useGetUserRole } from "../../hooks/useGetUserRole";
+import { panelPath } from "../../routing/paths";
+import { useLogout } from "./useLogout";
 
+const account = [
+  { path: "accountDetails", title: "Account details", icon: FiUser },
+  { path: "purchases", title: "Purchase history", icon: FiShoppingBag },
+  { path: "favoriteList", title: "Favorites", icon: FiHeart },
+];
+const management = [
+  { path: "users", title: "Users", icon: FiUsers },
+  { path: "products", title: "Products", icon: FiPackage },
+  { path: "articles", title: "Articles", icon: FiBookOpen },
+  { path: "allPurchases", title: "Orders", icon: FiShoppingCart },
+  { path: "comments", title: "Comments", icon: FiMessageSquare },
+];
 
-function UserPanel({ children }) {
-  const { isLoading: isLoadingUser } = useGetUser();
-  const { isLoading: isLoadingCart } = useGetUserCartItems();
-
-  const {
-    userRole,
-    isLoading: gettingUserRole,
-    error: roleError,
-    refetch: refetchRole,
-  } = useGetUserRole();
-
-  const isLoading = isLoadingUser || isLoadingCart || gettingUserRole;
-
-  const { logout } = useLogout();
-
-  if (isLoading) {
-    return (
-      <div>
-        <div className="p-3 shadow md:hidden">
-          <div className="mx-auto flex max-w-7xl items-center justify-between">
-            <Skeleton variant="rounded" width={130.75} height={56} />
-            <Skeleton variant="rounded" width={36} height={36} />
-          </div>
-        </div>
-        <div className="mx-auto flex max-w-7xl flex-col md:flex-row md:justify-between md:gap-6 md:px-8 md:py-7">
-          <section className="hidden basis-1/4 md:flex md:flex-col md:gap-5">
-            <div className="py-5">
-              <Skeleton
-                variant="rounded"
-                animation="wave"
-                className="!h-[80px]"
-              />
-            </div>
-
-            <div className="flex flex-col gap-4 capitalize">
-              <Skeleton variant="rounded" animation="wave" height={48} />
-              <Skeleton variant="rounded" animation="wave" height={48} />
-              <Skeleton variant="rounded" animation="wave" height={48} />
-              <Skeleton variant="rounded" animation="wave" height={48} />
-              <Skeleton variant="rounded" animation="wave" height={48} />
-              <Skeleton variant="rounded" animation="wave" height={48} />
-              <Skeleton variant="rounded" animation="wave" height={48} />
-              <Skeleton variant="rounded" animation="wave" height={48} />
-              <Skeleton variant="rounded" animation="wave" height={48} />
-            </div>
-          </section>
-          <section className="min-h-dvh basis-3/4 space-y-10 self-stretch bg-gray-100 p-6 md:rounded-[27px]"></section>
-        </div>
-      </div>
-    );
-  }
-
-  if (roleError) return <QueryError onRetry={refetchRole} />;
-
-  const isAdmin = userRole?.role === "ADMIN";
-
-
-  function logoutHandler(event) {
-    event.preventDefault();
-    showDialog({
+export default function UserPanel({ children }) {
+  const { userRole, isLoading, error, refetch } = useGetUserRole();
+  const { logout, isLogOuting } = useLogout();
+  const pathname = usePathname();
+  const router = useRouter();
+  if (isLoading) return <PageLoader />;
+  if (error) return <QueryError onRetry={refetch} />;
+  const admin = userRole?.role === "ADMIN";
+  const pages = admin ? [...account, ...management] : account;
+  const current = management.find((item) => panelPath(item.path) === pathname);
+  async function handleLogout() {
+    const confirmed = await showDialog({
       title: "Are you sure you want to log out?",
       status: "warning",
       confirmation: true,
-      destructive: true,
       confirmLabel: "Log out",
-    }).then((result) => {
-      if (result) {
-        logout();
-      }
     });
+    if (confirmed) logout();
   }
-
   return (
     <Suspense fallback={<PageLoader />}>
-      <div className="relative">
-        <div className="p-3 shadow md:hidden">
-          <div className="mx-auto flex max-w-7xl items-center justify-between">
-            <Logo />
-            <UserPanelVerticalNav>
-              <UserPanelVerticalNav.Toggle />
-              <UserPanelVerticalNav.Window isAdmin={isAdmin} />
-              <UserPanelVerticalNav.OverLay />
-            </UserPanelVerticalNav>
+      <header className="store-header">
+        <div className="shell header-inner">
+          <Logo />
+          <div className="header-actions">
+            <Preferences locale="en" />
+            <Link href="/cart" className="icon-btn" aria-label="Shopping cart">
+              <FiShoppingBag size={21} />
+            </Link>
+            <button
+              type="button"
+              className="icon-btn"
+              title="Logout"
+              aria-label="Logout"
+              disabled={isLogOuting}
+              onClick={handleLogout}
+            >
+              <FiLogOut size={21} />
+            </button>
           </div>
         </div>
-
-        <div className="mx-auto flex max-w-7xl flex-col md:flex-row md:justify-between md:gap-6 md:px-8 md:py-7">
-          <section className="sticky top-7 hidden h-full basis-1/4 md:flex md:flex-col md:gap-5">
-            <div>
-              <Link
-                href={"/home"}
-                className="base-gradient block bg-gradient-to-r from-40% bg-clip-text py-5 text-center text-2xl font-bold text-transparent 850:text-[28px] lg:text-4xl"
-              >
-                AMiN STORE
-              </Link>
-            </div>
-            <ul className="flex flex-col gap-4 text-sm font-medium capitalize">
-              <UserPanelAsideItem path={"accountDetails"}>
-                <HiOutlineUser size={21} />
-                account details
-              </UserPanelAsideItem>
-              <UserPanelAsideItem path={"purchases"}>
-                <HiOutlineShoppingBag size={21} />
-                Purchases
-              </UserPanelAsideItem>
-              <UserPanelAsideItem path={"favoriteList"}>
-                <HiOutlineHeart size={21} />
-                Favorite List
-              </UserPanelAsideItem>
-
-              {isAdmin && (
-                <>
-                  <UserPanelAsideItem path={"users"} type="admin">
-                    <HiOutlineUsers size={21} />
-                    users
-                  </UserPanelAsideItem>
-                  <UserPanelAsideItem path={"products"} type="admin">
-                    <HiOutlineSquares2X2 size={21} />
-                    products
-                  </UserPanelAsideItem>
-                  <UserPanelAsideItem path={"articles"} type="admin">
-                    <HiOutlineBookOpen size={21} />
-                    articles
-                  </UserPanelAsideItem>
-                  <UserPanelAsideItem path={"allPurchases"} type="admin">
-                    <HiOutlineShoppingCart size={21} />
-                    allPurchases
-                  </UserPanelAsideItem>
-                  <UserPanelAsideItem path={"comments"} type="admin">
-                    <FaRegComments size={21} />
-                    Comments
-                  </UserPanelAsideItem>
-                </>
-              )}
-              <li>
-                <button
-                  onClick={logoutHandler}
-                  className="flex w-full flex-wrap items-center gap-3 rounded-xl p-2 xs:p-3 850:text-base"
+      </header>
+      <div className="shell page-content grid items-start gap-7 md:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-16">
+        <nav aria-label="Account" className="md:sticky md:top-28">
+          <Select
+            aria-label="Account page"
+            className="font-medium md:hidden"
+            value={pathname}
+            onChange={(event) => router.push(event.target.value)}
+          >
+            {pages.map(({ path, title }) => (
+              <option key={path} value={panelPath(path)}>
+                {title}
+              </option>
+            ))}
+          </Select>
+          <ul className="hidden space-y-1 md:block">
+            {pages.map(({ path, title, icon: Icon }) => (
+              <li key={path}>
+                {path === "users" && (
+                  <p className="mb-3 mt-6 border-t px-3 pt-6 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+                    Management
+                  </p>
+                )}
+                <Link
+                  href={panelPath(path)}
+                  aria-current={pathname === panelPath(path) ? "page" : undefined}
+                  className="flex items-center gap-3 rounded-xl px-3 py-3.5 text-sm font-medium hover:bg-[var(--soft)] aria-[current=page]:bg-[var(--soft)] aria-[current=page]:font-bold"
                 >
-                  <Logout size={21} />
-                  <span>Logout</span>
-                </button>
+                  <Icon size={19} />
+                  {title}
+                </Link>
               </li>
-            </ul>
-          </section>
-          <ContentBoundary>
-            {children}
-          </ContentBoundary>
+            ))}
+          </ul>
+        </nav>
+        <div className="min-w-0">
+          {admin && current && <h1 className="page-title mb-7">{current.title}</h1>}
+          <ContentBoundary>{children}</ContentBoundary>
         </div>
       </div>
     </Suspense>
   );
 }
-
-export default UserPanel;

@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Each isolated run shares one disposable credential with the fixture and its workers.
+process.env.STORE_TEST_PASSWORD ??= crypto.randomUUID();
+
 const store = "http://127.0.0.1:4310";
 const api = "http://127.0.0.1:4311/api/v1";
 
@@ -11,7 +14,8 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
     baseURL: store,
-    trace: "retain-on-failure",
+    // Login and checkout exercise private request bodies and session cookies.
+    trace: "off",
   },
   webServer: [
     { command: "node tests/fixture-api.mjs", url: `${api}/health`, timeout: 10_000 },

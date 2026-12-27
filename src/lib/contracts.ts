@@ -12,6 +12,7 @@ export interface Category {
   id: number;
   slug: string;
   title: string;
+  image?: Media | null;
 }
 
 export interface Product {
@@ -34,6 +35,7 @@ export interface Product {
 }
 
 export interface Article {
+  createdAt?: string;
   id: number;
   title: string;
   content: string;

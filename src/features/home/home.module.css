@@ -1,0 +1,200 @@
+.home {
+  display: grid;
+  gap: clamp(2.4rem, 4vw, 4.5rem);
+  margin-block: 0.75rem 5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hero {
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #141518;
+  background: #badbf3;
+  border-radius: 1.2rem;
+  height: clamp(28rem, 123vw, 38rem);
+  display: flex;
+  align-items: flex-start;
+  --inset: 6.1%;
+}
+
+.image {
+  position: absolute;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.message {
+  margin-inline-start: var(--inset);
+  padding-block: 1.5rem 3.2rem;
+}
+
+.message p {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.message p svg {
+  font-size: 1.25em;
+}
+
+.message h1 {
+  font-size: clamp(2.15rem, 9.5vw, 3.4rem);
+  font-weight: 680;
+  letter-spacing: -0.075em;
+  line-height: 0.99;
+  margin: 0.32em 0 0.45em -0.05em;
+}
+
+.indicators,
+.arrows {
+  position: absolute;
+  bottom: 5.3%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.indicators {
+  inset-inline-start: var(--inset);
+  gap: 0;
+}
+.indicators button {
+  padding: 1.25rem 0.4rem;
+}
+.indicators button::before {
+  content: "";
+  display: block;
+  background: #14151847;
+  height: 4px;
+  width: 1.35rem;
+  border-radius: 4px;
+}
+.indicators [aria-current="true"]::before {
+  background: currentColor;
+}
+.arrows {
+  inset-inline-end: 1rem;
+}
+.arrows button {
+  background: #ffffffed;
+}
+.hero .arrows button:hover {
+  color: #fff;
+  background: #151619;
+}
+
+.categories {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 0.65rem;
+}
+
+.categories a {
+  text-align: center;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  font-size: 0.8rem;
+}
+
+.categories a > span {
+  background: var(--tile);
+  border-radius: 0.9rem;
+  margin-bottom: 0.55rem;
+}
+
+.categories a img {
+  padding: 14%;
+  mix-blend-mode: multiply;
+  transition: transform 0.3s;
+}
+
+.categories a:hover img {
+  transform: scale(1.07);
+}
+
+.hero:lang(fa) .image {
+  transform: scaleX(-1);
+}
+.message:lang(fa) h1 {
+  line-height: 1.16;
+  margin: 0.12em 0 0.28em;
+}
+.hero:lang(fa) .message p {
+  letter-spacing: normal;
+}
+@media (max-width: 680px) {
+  .hero[data-image="camera"] {
+    background: #fca571;
+  }
+  .hero[data-image="watch"] {
+    background: #d6f3da;
+  }
+  .hero:not([data-image="sound"]) .image {
+    top: auto !important;
+    height: 60% !important;
+    object-position: 92% center;
+    mask-image: linear-gradient(transparent, black 16%);
+  }
+  .indicators {
+    background: #ffffffda;
+    padding-inline: 0.25rem;
+    border-radius: 2rem;
+    height: 1.5rem;
+    bottom: calc(5.3% + 0.625rem);
+  }
+}
+@media (min-width: 681px) {
+  .home {
+    margin-top: 1.15rem;
+  }
+  .hero {
+    height: 21rem;
+    align-items: center;
+    border-radius: 1.5rem;
+  }
+  .image {
+    object-position: 64% center;
+  }
+  .message {
+    padding-top: 1.8rem;
+  }
+  .message p {
+    font-size: clamp(0.85rem, 1.1vw, 1rem);
+  }
+  .message h1 {
+    font-size: min(6.1vw, 6.2rem);
+    margin-block: 0.22em 0.4em;
+  }
+  .arrows {
+    inset-inline-end: 2.4%;
+  }
+  .categories {
+    gap: 1.35rem 1rem;
+  }
+  .categories a {
+    font-size: clamp(0.9rem, 1.15vw, 1.05rem);
+  }
+  .categories a > span {
+    border-radius: 1.12rem;
+    margin-bottom: 0.85rem;
+  }
+}
+@media (min-width: 951px) {
+  .hero {
+    height: clamp(23rem, 31.9vw, 31rem);
+  }
+  .categories {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(0.7rem, 1.4vw, 1.4rem);
+  }
+}

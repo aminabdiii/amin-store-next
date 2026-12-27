@@ -1,185 +1,79 @@
 "use client";
 
-import QueryError from "../../../ui/QueryError";
-import ArticleEditor from "./ArticleEditor";
-
-import { HiUpload } from "react-icons/hi";
-import { useForm } from "react-hook-form";
 import { useState } from "react";
-import { toast } from "react-toastify";
-import { useUploadProductImages } from "../products/useUploadProductImages";
-import { useInsertNewArticle } from "./useInsertNewArticle";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { FiEdit2, FiPlus } from "react-icons/fi";
+import { articlePath } from "../../../routing/paths";
 import { useArticles } from "../../Articles/useArticles";
-import { Skeleton } from "@mui/material";
-
+import { publicationDate } from "../../Articles/article-text";
+import MediaImage from "../../../ui/MediaImage";
+import Empty from "../../../ui/Empty";
+import LoadMoreButton from "../../../ui/LoadMoreButton";
+import PageLoader from "../../../ui/PageLoader";
+import QueryError from "../../../ui/QueryError";
 import UserPanelContainer from "../UserPanelContainer";
-import ArticleItemAdminPanel from "./ArticleItemAdminPanel";
-import ProductsInputBox from "../products/ProductsInputBox";
-import EditArticleModal from "./EditArticleModal";
 
-function AdminArticlesPage() {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { isSubmitting },
-  } = useForm();
+const ArticleForm = dynamic(() => import("./ArticleForm"), { loading: () => <PageLoader /> });
 
-  const [content, setContent] = useState("");
-  const [editArticleId, setEditArticleId] = useState("");
-
-  const { uploadProductImage } = useUploadProductImages();
-  const { insertNewArticle } = useInsertNewArticle();
-
-  const { articles, error, refetch, isLoading } = useArticles();
-
-  async function submitNewArticleHandler({ image, title }) {
-    try {
-      if (!content) {
-        toast.error("content field is required");
-        return;
-      }
-      const uploaded = await uploadProductImage({ fileBody: image[0] });
-      await insertNewArticle(
-        {
-          content,
-          imageId: uploaded.id,
-          title,
-        },
-        {
-          onSuccess: () => {
-            reset();
-            setContent("");
-          },
-        },
-      );
-    } catch (error) {
-      toast.error(error.message);
-    }
-  }
-  function submitArticleErrorHandler(errors) {
-    if (!content) {
-      toast.error("content field is required");
-    }
-    for (let key in errors) {
-      toast.error(errors[key].message);
-    }
-  }
-  function resetHandler() {
-    reset();
-    setContent("");
-  }
-
-  if (error) return <QueryError onRetry={refetch} />;
-
-  if (isLoading) {
-    return (
-      <UserPanelContainer>
-        <div className="flex flex-col gap-5">
-          <Skeleton animation="wave" />
-          <Skeleton animation="wave" variant="rounded" height={41.6} />
-          <Skeleton animation="wave" variant="rounded" height={339} />
-          <Skeleton animation="wave" variant="rounded" height={48} />
-          <div className="flex items-center justify-center gap-5">
-            <Skeleton
-              variant="rounded"
-              animation="wave"
-              height={40}
-              className="basis-1/2 xs:basis-1/4"
-            />
-            <Skeleton
-              variant="rounded"
-              animation="wave"
-              height={40}
-              className="basis-1/2 xs:basis-1/4"
-            />
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3 xs:grid-cols-3 lg:gap-6">
-          <Skeleton variant="rounded" animation="wave" height={275} />
-          <Skeleton variant="rounded" animation="wave" height={275} />
-          <Skeleton variant="rounded" animation="wave" height={275} />
-          <Skeleton variant="rounded" animation="wave" height={275} />
-        </div>
-      </UserPanelContainer>
-    );
-  }
+export default function AdminArticlesPage() {
+  const [editing, setEditing] = useState(null);
+  const query = useArticles();
+  if (query.isLoading) return <PageLoader />;
+  if (query.error && !query.data) return <QueryError onRetry={query.refetch} />;
+  const articles = query.data.pages.flatMap((page) => page.data);
 
   return (
     <UserPanelContainer>
-      <form
-        onSubmit={handleSubmit(
-          submitNewArticleHandler,
-          submitArticleErrorHandler,
-        )}
-        className="flex flex-col gap-5"
-      >
-        <ProductsInputBox
-          title="title"
-          type={"text"}
-          register={register("title", {
-            required: "title field is required",
+      <button className="action" onClick={() => setEditing("new")}>
+        <FiPlus />
+        New article
+      </button>
+      {articles.length === 0 ? (
+        <Empty title="No articles yet" />
+      ) : (
+        <ul className="divide-y border-y">
+          {articles.map((article) => {
+            const date = publicationDate(article.createdAt, "en");
+            return (
+              <li key={article.id} className="flex items-center gap-3 py-5 sm:gap-6">
+                <Link
+                  href={articlePath(article.id)}
+                  className="flex min-w-0 grow items-center gap-3 hover:underline sm:gap-6"
+                >
+                  <MediaImage kind="article" className="w-20 rounded-lg sm:w-36" src={article.image?.url} />
+                  <div className="min-w-0">
+                    <h2 className="line-clamp-3 break-words font-semibold">
+                      <bdi>{article.title}</bdi>
+                    </h2>
+                    {date && (
+                      <time className="mt-1 block text-sm text-[var(--muted)]" dateTime={article.createdAt}>
+                        {date}
+                      </time>
+                    )}
+                  </div>
+                </Link>
+                <button
+                  className="icon-btn"
+                  aria-label={`Edit ${article.title}`}
+                  title="Edit"
+                  onClick={() => setEditing(article.id)}
+                >
+                  <FiEdit2 size={20} />
+                </button>
+              </li>
+            );
           })}
-        />
-        <div className="mx-auto w-[99%]">
-          <ArticleEditor value={content} onChange={setContent} />
-        </div>
-        {/* upload article image */}
-        <div className="relative basis-1/2 overflow-hidden rounded border bg-white py-3">
-          <div className="flex w-full items-center justify-center gap-1 text-base font-medium">
-            <span>
-              <HiUpload size={20} />
-            </span>
-            <span>upload article image</span>
-          </div>
-          <input
-            className="absolute inset-0 cursor-default opacity-0"
-            type="file"
-            {...register("image", {
-              required: "generalImage field is required",
-            })}
-          />
-        </div>
-
-        {/* Buttons */}
-        <div className="flex justify-center gap-5 font-semibold xs:col-span-2">
-          <button
-            className="basis-1/2 rounded-lg bg-violet-500 py-2 uppercase text-white xs:basis-1/4"
-            type="submit"
-            disabled={isSubmitting}
-          >
-            submit
-          </button>
-          <button
-            className="basis-1/2 rounded-lg bg-gray-300 py-2 uppercase xs:basis-1/4"
-            type="button"
-            onClick={resetHandler}
-          >
-            clear
-          </button>
-        </div>
-      </form>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-        {articles.map((article) => {
-          return (
-            <ArticleItemAdminPanel
-              key={`article-${article.id}`}
-              setEditArticleId={setEditArticleId}
-              article={article}
-            />
-          );
-        })}
-      </div>
-
-      {editArticleId && (
-        <EditArticleModal
-          onClose={() => setEditArticleId("")}
-          articleId={editArticleId}
+        </ul>
+      )}
+      <LoadMoreButton query={query} automatic={false} />
+      {editing !== null && (
+        <ArticleForm
+          key={editing}
+          articleId={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
         />
       )}
     </UserPanelContainer>
   );
 }
-
-export default AdminArticlesPage;

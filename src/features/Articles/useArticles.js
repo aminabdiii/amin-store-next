@@ -1,16 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { getArticles } from "../../services/articlesApi";
+import { nextPage } from "../../services/apiClient";
 
 export function useArticles() {
-  const {
-    data: articles,
-    isLoading,
-    error,
-    refetch,
-  } = useQuery({
+  return useInfiniteQuery({
     queryKey: ["articles"],
+    initialPageParam: 1,
     queryFn: getArticles,
+    getNextPageParam: nextPage,
   });
-
-  return { articles, isLoading, error, refetch };
 }

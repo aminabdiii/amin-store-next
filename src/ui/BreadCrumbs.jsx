@@ -1,33 +1,29 @@
 import { catalogPath } from "../routing/paths";
-import { Breadcrumbs } from "@mui/material";
-import NavigateNextIcon from "@mui/icons-material/NavigateNext";
+import { FiChevronRight } from "react-icons/fi";
 import Link from "next/link";
 
-function BreadCrumbs({ title, category, locale = "en" }) {
-  const breadCrumbsElements = [
-    <Link key="1" href={locale === "fa" ? catalogPath(locale) : "/"} className="underline-offset-2 hover:underline">
-      {locale === "fa" ? "محصولات" : "home"}
-    </Link>,
-    <Link
-      key="2"
-      href={catalogPath(locale, category?.slug ?? category)}
-      className="underline-offset-2 hover:underline"
-    >
-      {category?.title ?? category}
-    </Link>,
-    title && <span key="3">{title}</span>,
-  ];
+export default function BreadCrumbs({ title, category, locale = "en" }) {
+  const fa = locale === "fa";
   return (
-    <Breadcrumbs
-      className="!font-store !text-xs !font-medium capitalize 360:!text-sm vxs:!text-base xs:!text-lg"
-      separator={
-        <NavigateNextIcon fontSize="medium" className="!text-violet-500" />
-      }
-      aria-label={locale === "fa" ? "مسیر صفحه" : "breadcrumb"}
+    <nav
+      aria-label={fa ? "مسیر صفحه" : "Breadcrumb"}
+      className="flex items-center gap-2 text-sm text-[var(--muted)]"
     >
-      {breadCrumbsElements}
-    </Breadcrumbs>
+      <Link href={catalogPath(locale)} className="hover:underline">
+        {fa ? "محصولات" : "Products"}
+      </Link>
+      {category && (
+        <>
+          <FiChevronRight className="shrink-0 rtl:rotate-180" />
+          <Link className="hover:underline" href={catalogPath(locale, category.slug ?? category)}>
+            {category.title ?? category}
+          </Link>
+        </>
+      )}
+      <FiChevronRight className="shrink-0 rtl:rotate-180" />
+      <span dir="auto" className="truncate" aria-current="page">
+        {title}
+      </span>
+    </nav>
   );
 }
-
-export default BreadCrumbs;

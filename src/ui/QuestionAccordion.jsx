@@ -1,34 +1,13 @@
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Typography,
-} from "@mui/material";
+import { FiChevronDown } from "react-icons/fi";
 
-import { HiChevronDown } from "react-icons/hi2";
-
-function QuestionAccordion({ question }) {
-  const { id, title, description } = question;
-
+export default function QuestionAccordion({ question }) {
   return (
-    <Accordion className="!my-0 !divide-y !border-b-0 !shadow !shadow-violet-400">
-      <AccordionSummary
-        className="!bg-violet-50/50"
-        expandIcon={<HiChevronDown />}
-        aria-controls={`faq-content-${id}`}
-        id={`faq-${id}`}
-      >
-        <Typography className="!font-store !text-[13px] !font-semibold 360:!text-sm vxs:!text-base 450:!text-lg sm:!px-3 sm:!py-2">
-          {title}
-        </Typography>
-      </AccordionSummary>
-      <AccordionDetails className="!h-auto">
-        <Typography className="!font-store !text-[10px] !font-medium 360:!text-xs vxs:!text-sm 450:!text-base sm:!p-2">
-          {description}
-        </Typography>
-      </AccordionDetails>
-    </Accordion>
+    <details className="group border-b">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-5 font-semibold">
+        {question.title}
+        <FiChevronDown className="shrink-0 group-open:rotate-180" />
+      </summary>
+      <p className="max-w-prose pb-6 leading-7 text-[var(--muted)]">{question.description}</p>
+    </details>
   );
 }
-
-export default QuestionAccordion;

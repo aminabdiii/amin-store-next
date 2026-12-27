@@ -6,7 +6,7 @@ import { useGetCommentsByProductId } from "./useGetCommentsByProductId";
 import InformationSection from "./InformationSection";
 import CommentForm from "./CommentForm";
 import Comments from "./Comments";
-import { Skeleton } from "@mui/material";
+import PageLoader from "../../ui/PageLoader";
 
 export function ProductInformation({ product, locale }) {
   const { user, error } = useGetUser();
@@ -18,11 +18,14 @@ export function ProductReviews({ locale }) {
   const { comments, isLoading, error, refetch } = useGetCommentsByProductId();
 
   return (
-    <>
-      {userError ? <QueryError onRetry={refetchUser} locale={locale} /> :
-        !isUserLoading && <CommentForm user={user} commentsLength={comments.length} locale={locale} />}
+    <div className="mb-12 grid gap-8 border-t pt-8 md:grid-cols-2 md:gap-x-[6%]">
+      {userError ? (
+        <QueryError onRetry={refetchUser} locale={locale} />
+      ) : (
+        !isUserLoading && <CommentForm user={user} commentsLength={comments.length} locale={locale} />
+      )}
       {error && <QueryError onRetry={refetch} locale={locale} />}
-      {isLoading ? <Skeleton variant="rounded" height={80} /> : <Comments comments={comments} />}
-    </>
+      {isLoading ? <PageLoader locale={locale} /> : <Comments locale={locale} comments={comments} />}
+    </div>
   );
 }

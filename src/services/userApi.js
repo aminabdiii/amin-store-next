@@ -1,4 +1,4 @@
-import { request, allPages } from "./apiClient";
+import { request } from "./apiClient";
 import { notifySession } from "./authSession";
 export async function logoutApi() {
   try {
@@ -26,8 +26,8 @@ export async function updateUserPassword({ currentPassword, password }) {
   notifySession();
   return result;
 }
-export async function getAllUsers() {
-  return { users: await allPages("/admin/users") };
+export function getUsers({ pageParam, signal }) {
+  return request("/admin/users", { query: { page: pageParam, limit: 25 }, signal });
 }
 export function deleteUserApi({ userId }) {
   return request(`/admin/users/${userId}`, {

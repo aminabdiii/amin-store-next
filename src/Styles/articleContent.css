@@ -1,50 +1,32 @@
-#container {
-  text-rendering: optimizeLegibility;
-  word-break: break-word;
-}
-
 .ck-content {
-  color: #353535;
-  font-family: "Montserrat";
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-family: var(--font-store);
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  line-height: 1.9;
 }
-
-.ck-content h3 {
-  font-size: 22px;
-  line-height: 24px;
-  font-weight: 500;
-  margin-block: 15px;
-}
-.ck-content h4 {
-  font-size: 20px;
-  line-height: 24px;
-  font-weight: 400;
-  margin-block: 12px;
+.ck-content :is(h2, h3, h4) {
+  line-height: 1.4;
+  font-weight: 650;
+  margin-block: 1.6em 0.6em;
 }
 .ck-content h2 {
-  font-size: 25px;
-  line-height: 24px;
-  margin-block: 10px;
-  padding: 15px 0;
-  font-weight: 500;
+  font-size: 1.55em;
+}
+.ck-content h3 {
+  font-size: 1.3em;
+}
+.ck-content h4 {
+  font-size: 1.1em;
 }
 .ck-content p {
-  font-size: 20px;
-  line-height: 35px;
-  margin-block-start: 5px;
-
-  margin-left: 10px;
-  font-weight: 500;
+  margin-block: 1em;
 }
-
 .ck-content hr {
-  height: 1px !important;
-}
-.article-editor-content {
-  min-height: 300px;
+  margin-block: 2rem;
 }
 .ck-content li {
-  margin-inline: 15px;
-  line-height: 32px;
+  padding-inline-start: 0.35rem;
 }
 .ck-content ol,
 .ck-content ul {
@@ -73,11 +55,12 @@
   padding-inline-start: 1.5rem;
 }
 .ck-content a {
-  color: #6d28d9;
+  color: var(--focus);
   text-decoration: underline;
 }
 .ck-content blockquote {
-  border-inline-start: 3px solid #a1a1aa;
+  border-inline-start: 3px solid var(--accent);
+  margin-block: 1.75rem;
   padding-inline-start: 1rem;
   font-style: italic;
 }
@@ -86,8 +69,40 @@
   margin: 1rem auto;
 }
 .ck-content figure.image-style-side {
-  float: right;
+  float: inline-end;
   margin-inline-start: 1rem;
+}
+.ck-content img {
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 0.9rem;
+}
+.ck-content img:not([src]) {
+  color: var(--muted);
+  background: var(--soft);
+}
+.ck-content pre {
+  padding: 1.25rem;
+  background: var(--soft);
+  border-radius: 0.9rem;
+  overflow: auto;
+  direction: ltr;
+  text-align: left;
+}
+.ck-content mark {
+  color: #17181b;
+  background-color: #ffe3a3;
+}
+.article-body > table {
+  display: block;
+  overflow-x: auto;
+}
+.article-body > :first-child {
+  margin-block-start: 0;
+}
+.article-body > :last-child {
+  margin-block-end: 0;
 }
 .ck-content figure.table {
   overflow-x: auto;
@@ -98,20 +113,20 @@
 }
 .ck-content th,
 .ck-content td {
-  border: 1px solid #a1a1aa;
+  border: 1px solid var(--line);
   padding: 0.5rem;
   min-width: 3rem;
   vertical-align: top;
 }
 .ck-content th {
   font-weight: 600;
-  background: #f4f4f5;
+  background: var(--soft);
 }
 .ck-content figcaption {
   padding: 0.5rem;
   font-size: 0.875rem;
   text-align: center;
-  color: #52525b;
+  color: var(--muted);
 }
 .ck-content .text-tiny {
   font-size: 0.7em;

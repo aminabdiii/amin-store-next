@@ -1,6 +1,7 @@
+import Toggle from "@/ui/Toggle";
+import ProductFields from "./ProductFields";
 import { useForm, useWatch } from "react-hook-form";
 import ProductsInputBox from "./ProductsInputBox";
-import { HiUpload } from "react-icons/hi";
 import { useState } from "react";
 import { HiPlus } from "react-icons/hi2";
 import { toast } from "react-toastify";
@@ -19,6 +20,7 @@ function CreateProductForm({ categories }) {
   const { insetNewProduct, isPending } = useInsertProduct();
   const [open, setOpen] = useState(false);
   function handleClose() {
+    reset();
     setOpen(false);
   }
   function handleOpen() {
@@ -26,52 +28,34 @@ function CreateProductForm({ categories }) {
   }
 
   async function createProductHandler(values) {
-    let chooseFields = [];
-    const {
-      title,
-      postType,
-      price,
-      discount,
-      category,
-      description,
-      isAvailable,
-      isPreSale,
-    } = values;
-
-    const optionalValues = {};
-
+    const { title, postType, price, discount, category, description, isAvailable, isPreSale } = values;
+    const files = [values.image[0], ...values.otherImages];
+    if (files.length > 20) return toast.error("Choose at most 20 product images.");
+    const options = [
+      ["colors", values.isDiffrentColors && values.colors],
+      ["warranty", values.isDiffrentWarranty && values.guarantees],
+      ["sizes", values.isDiffrentSizes && values.sizes],
+    ]
+      .filter(([, value]) => value)
+      .map(([name, value]) => ({
+        name,
+        values: [
+          ...new Set(
+            value
+              .split(/[,،]/)
+              .map((item) => item.trim())
+              .filter(Boolean),
+          ),
+        ],
+      }));
+    if (
+      options.some(
+        ({ values }) => !values.length || values.length > 50 || values.some((value) => value.length > 150),
+      )
+    )
+      return toast.error("Enter 1 to 50 distinct values per option, each up to 150 characters.");
     try {
-      const uploadedImages = await Promise.all(
-        [values.image[0], ...values.otherImages].map((file) =>
-          uploadProductImage({ fileBody: file }),
-        ),
-      );
-
-      const colors = values?.colors?.split(",").map((item) => item.trim());
-
-      const guarantees = values?.guarantees
-        ?.split(",")
-        .map((item) => item.trim());
-
-      const sizes = values?.sizes?.split(",").map((item) => item.trim());
-
-      if (colors?.length && values.isDiffrentColors) {
-        optionalValues.colors = colors;
-      }
-      if (guarantees?.length && values.isDiffrentWarranty) {
-        optionalValues.warranty = guarantees;
-      }
-      if (sizes?.length && values.isDiffrentSizes) {
-        optionalValues.sizes = sizes;
-      }
-
-      for (let key in optionalValues) {
-        chooseFields.push({
-          title: key,
-          [key]: optionalValues[key],
-        });
-      }
-
+      const uploadedImages = await Promise.all(files.map((file) => uploadProductImage({ fileBody: file })));
       await insetNewProduct(
         {
           title,
@@ -82,16 +66,13 @@ function CreateProductForm({ categories }) {
           description,
           isPreSale,
           saleEnabled: isAvailable,
-          options: chooseFields.map((field) => ({
-            name: field.title,
-            values: field[field.title],
-          })),
+          options,
           imageIds: uploadedImages.map(({ id }) => id),
         },
         {
           onSuccess() {
-            reset();
-            toast.success("success uploading");
+            handleClose();
+            toast.success("Product created. Add stock to make it available.");
           },
         },
       );
@@ -114,245 +95,48 @@ function CreateProductForm({ categories }) {
     <div className="flex flex-col gap-10">
       <div className="flex justify-center md:justify-start">
         <button
-          className="flex items-center gap-1 rounded-[27px] border-2 bg-violet-500 p-3 font-semibold capitalize text-white"
-          onClick={handleOpen}
+          className="action"
+          disabled={isSubmitting}
+          aria-expanded={open}
+          onClick={open ? handleClose : handleOpen}
         >
           <span>
             <HiPlus size={20} />
           </span>
-          <span>add new products</span>
+          <span>Add product</span>
         </button>
       </div>
       {open && (
         <form
-          onSubmit={handleSubmit(
-            createProductHandler,
-            createProductErrorHandler,
-          )}
-          className="grid grid-cols-1 gap-5 rounded-lg bg-white p-3 capitalize will-change-contents xs:grid-cols-2"
+          onSubmit={handleSubmit(createProductHandler, createProductErrorHandler)}
+          className="grid grid-cols-1 gap-5 rounded-lg bg-white p-1  xs:grid-cols-2"
         >
+          <ProductFields register={register} categories={categories} />
           <>
-            {/* inputs */}
-            <ProductsInputBox
-              register={register("title", {
-                required: "title field is required",
-              })}
-              title="title"
-              type="text"
-            />
-            <ProductsInputBox
-              register={register("price", {
-                required: "price field is required",
-              })}
-              title="price"
-              type="number"
-            />
-            <ProductsInputBox
-              register={register("discount", {
-                required: false,
-                max: {
-                  value: 99,
-                  message: "Discount cannot be more than 99",
-                },
-                min: {
-                  value: 0,
-                  message: "Discount cannot be less than 0",
-                },
-              })}
-              title="discount"
-              type="number"
-            />
-          </>
-          <>
-            {/* selectbox product category */}
-            <div className="flex flex-col gap-2">
-              <label className="font-semibold text-gray-900" htmlFor="category">
-                category
+            <div className="grid gap-x-6 text-sm font-medium xs:col-span-2 md:grid-cols-3">
+              <label className="flex min-h-14 cursor-pointer items-center justify-between gap-2 border-b">
+                Color options
+                <Toggle {...register("isDiffrentColors")} />
               </label>
-              <select
-                {...register("category", {
-                  required: "category field is required",
-                })}
-                id="category"
-                className="w-full cursor-pointer rounded border p-2.5 text-sm font-medium outline-none"
-              >
-                <option value="">select category</option>
-                {categories.map((category) => (
-                  <option
-                    className="appearance-none"
-                    key={category.id}
-                    value={category.id}
-                  >
-                    {category.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-col gap-2">
-              <label className="font-semibold text-gray-900" htmlFor="postType">
-                postType
+              <label className="flex min-h-14 cursor-pointer items-center justify-between gap-2 border-b">
+                Warranty options
+                <Toggle {...register("isDiffrentWarranty")} />
               </label>
-              <select
-                {...register("postType", {
-                  required: "postType field is required",
-                })}
-                id="postType"
-                className="w-full cursor-pointer rounded border p-2.5 text-sm font-medium outline-none"
-              >
-                <option value="">select postType</option>
-                <option value={1}>today</option>
-                <option value={2}>tomorrow</option>
-                <option value={3}>Three days from now</option>
-              </select>
-            </div>
-          </>
-
-          <>
-            {/* upload product images */}
-            <div className="flex w-full flex-col justify-between gap-3 xs:col-span-2 xs:flex-row">
-              <div className="relative basis-1/2 overflow-hidden rounded border bg-white py-3">
-                <div className="flex w-full items-center justify-center gap-1 text-base font-medium">
-                  <span>
-                    <HiUpload size={20} />
-                  </span>
-                  <span>upload general image</span>
-                </div>
-                <input
-                  className="absolute inset-0 cursor-default opacity-0"
-                  type="file"
-                  {...register("image", {
-                    required: "generalImage field is required",
-                  })}
-                />
-              </div>
-              <div className="relative basis-1/2 overflow-hidden rounded border bg-white py-3">
-                <div className="flex w-full items-center justify-center gap-1 text-base font-medium">
-                  <span>
-                    <HiUpload size={20} />
-                  </span>
-                  <span>upload other images</span>
-                </div>
-                <input
-                  className="absolute inset-0 cursor-default opacity-0"
-                  type="file"
-                  multiple
-                  {...register("otherImages")}
-                />
-              </div>
-            </div>
-          </>
-          <>
-            {/* description section */}
-            <div className="flex flex-col gap-2 xs:col-span-2">
-              <label
-                className="font-semibold text-gray-900"
-                htmlFor="description"
-              >
-                description
+              <label className="flex min-h-14 cursor-pointer items-center justify-between gap-2 border-b">
+                Size options
+                <Toggle {...register("isDiffrentSizes")} />
               </label>
-              <textarea
-                className="scrollbar w-full rounded border p-2.5 text-sm font-medium leading-8 text-neutral-500 outline-none"
-                id="description"
-                name="description"
-                rows={10}
-                placeholder={`Enter product description`}
-                {...register("description", {
-                  required: "description field is required",
-                  minLength: {
-                    value: 40,
-                    message:
-                      "Please provide a bit more information about your product.",
-                  },
-                })}
-              />
-            </div>
-          </>
-          <>
-            {/* checkboxes */}
-            <div className="xs grid w-full grid-cols-1 flex-wrap gap-5 text-xs xs:col-span-2 xs:grid-cols-2 xs:text-sm">
-              <div className="flex min-h-8 w-full basis-auto select-none items-center gap-2 rounded-md bg-gray-100 p-1">
-                <label
-                  className="cursor-pointer font-semibold text-gray-900"
-                  htmlFor="isAvailable"
-                >
-                  Sales enabled
-                </label>
-                <input
-                  type="checkbox"
-                  className="scale-125 cursor-pointer accent-violet-500"
-                  {...register("isAvailable")}
-                  id="isAvailable"
-                />
-              </div>
-              <div className="flex min-h-8 w-full basis-auto select-none items-center gap-2 rounded-md bg-gray-100 p-1">
-                <label
-                  className="cursor-pointer font-semibold text-gray-900"
-                  htmlFor="isDiffrentColors"
-                >
-                  Does it come in different colors?
-                </label>
-                <input
-                  type="checkbox"
-                  className="scale-125 cursor-pointer accent-violet-500"
-                  {...register("isDiffrentColors")}
-                  id="isDiffrentColors"
-                />
-              </div>
-              <div className="flex min-h-8 w-full basis-auto select-none items-center gap-2 rounded-md bg-gray-100 p-1">
-                <label
-                  className="cursor-pointer font-semibold text-gray-900"
-                  htmlFor="isDiffrentWarranty"
-                >
-                  Does your product come with a warranty?
-                </label>
-                <input
-                  type="checkbox"
-                  className="scale-125 cursor-pointer accent-violet-500"
-                  {...register("isDiffrentWarranty")}
-                  id="isDiffrentWarranty"
-                />
-              </div>
-              <div className="flex min-h-8 w-full basis-auto select-none items-center gap-2 rounded-md bg-gray-100 p-1">
-                <label
-                  className="cursor-pointer font-semibold text-gray-900"
-                  htmlFor="isDiffrentSizes"
-                >
-                  Does your product come in different sizes?
-                </label>
-                <input
-                  type="checkbox"
-                  className="scale-125 cursor-pointer accent-violet-500"
-                  {...register("isDiffrentSizes")}
-                  id="isDiffrentSizes"
-                />
-              </div>
-              <div className="flex min-h-8 w-full basis-auto select-none items-center gap-2 rounded-md bg-gray-100 p-1">
-                <label
-                  className="cursor-pointer font-semibold text-gray-900"
-                  htmlFor="isPreSale"
-                >
-                  is Presale?
-                </label>
-                <input
-                  type="checkbox"
-                  className="scale-125 cursor-pointer accent-violet-500"
-                  {...register("isPreSale")}
-                  id="isPreSale"
-                />
-              </div>
             </div>
 
+            {(isDiffrentColors || isDiffrentSizes || isDiffrentWarranty) && (
+              <p className="text-sm text-[var(--muted)] xs:col-span-2">Separate option values with commas.</p>
+            )}
             {isDiffrentColors && (
               <ProductsInputBox
                 title={"color"}
                 type="text"
                 register={register("colors", {
                   required: "color field is required",
-                  pattern: {
-                    value: /^[a-zA-Z0-9, ]*$/,
-                    message:
-                      "The input can only contain letters, commas, spaces and numbers",
-                  },
                 })}
               />
             )}
@@ -362,11 +146,6 @@ function CreateProductForm({ categories }) {
                 type="text"
                 register={register("guarantees", {
                   required: "warranty field is required",
-                  pattern: {
-                    value: /^[a-zA-Z0-9, ]*$/,
-                    message:
-                      "The input can only contain letters, commas, spaces and numbers",
-                  },
                 })}
               />
             )}
@@ -375,32 +154,24 @@ function CreateProductForm({ categories }) {
                 title={"size"}
                 type="text"
                 register={register("sizes", {
-                  required: "size field is equired",
-                  pattern: {
-                    value: /^[a-zA-Z0-9, ]*$/,
-                    message:
-                      "The input can only contain letters, commas, spaces and numbers",
-                  },
+                  required: "Enter a size.",
                 })}
               />
             )}
           </>
           <>
             {/* buttons */}
-            <div className="flex justify-center gap-5 font-semibold xs:col-span-2">
-              <button
-                disabled={isPending || isSubmitting}
-                className="basis-1/2 rounded-lg bg-violet-500 py-2 uppercase text-white xs:basis-1/4"
-                type="submit"
-              >
-                submit
+            <div className="flex flex-wrap justify-center gap-3 font-semibold xs:col-span-2">
+              <button disabled={isPending || isSubmitting} className="action" type="submit">
+                Create product
               </button>
               <button
-                className="basis-1/2 rounded-lg bg-gray-300 py-2 uppercase xs:basis-1/4"
+                className="action secondary"
+                disabled={isSubmitting}
                 onClick={handleClose}
                 type="button"
               >
-                close
+                Cancel
               </button>
             </div>
           </>

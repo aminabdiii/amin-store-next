@@ -9,7 +9,6 @@ const config = {
       screens: {
         xs: "500px",
         850: "850px",
-        450: "450px",
         vxs: "400px",
         xxs: "340px",
         450: "450px",
@@ -20,9 +19,6 @@ const config = {
       },
       height: {
         screen: "100dvh",
-      },
-      colors: {
-        "violet-500": "#663dff",
       },
     },
   },

@@ -1,17 +1,15 @@
-import { Rating, styled } from "@mui/material";
+import { HiStar } from "react-icons/hi2";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 import { useInsertComment } from "./useInsertComment";
 
-const StyledRating = styled(Rating)({ "& .MuiRating-iconFilled": { color: "#663dff" } });
-
 function CommentForm({ user, commentsLength, locale }) {
   const { handleSubmit, register, reset } = useForm();
   const [rate, setRate] = useState(3);
-  const { insertComment } = useInsertComment(locale);
+  const { insertComment, isPending } = useInsertComment(locale);
   const persian = locale === "fa";
-  const loginMessage = persian ? "برای ثبت نظر وارد شوید." : "please first sign in to the site";
+  const loginMessage = persian ? "برای ثبت نظر وارد شوید." : "Log in to leave a review.";
 
   function commentSubmitHandler({ comment }) {
     if (!user?.id) {
@@ -21,11 +19,18 @@ function CommentForm({ user, commentsLength, locale }) {
       });
       return;
     }
-    insertComment({
-      rating: Number(rate),
-      content: comment,
-    });
-    reset();
+    insertComment(
+      {
+        rating: Number(rate),
+        content: comment,
+      },
+      {
+        onSuccess: () => {
+          reset();
+          setRate(3);
+        },
+      },
+    );
   }
   function commentSubmitErrorHandler({ comment }) {
     if (!user?.id) {
@@ -36,57 +41,66 @@ function CommentForm({ user, commentsLength, locale }) {
   }
 
   return (
-    <section className="flex w-full flex-col gap-5 md:w-1/2">
+    <section className="flex w-full flex-col gap-5 ">
       <div className="flex items-center gap-2">
         <h3 className="text-xl font-bold">{persian ? "نظرات" : "Comments"}</h3>
-        <span className="block rounded-full bg-[#663dff] px-2 py-0.5 text-sm font-bold text-white">
+        <span className="block rounded-full bg-[var(--ink)] px-2 py-0.5 text-sm font-bold text-[var(--paper)]">
           {commentsLength.toLocaleString(locale)}
         </span>
       </div>
       <form
         onSubmit={handleSubmit(commentSubmitHandler, commentSubmitErrorHandler)}
-        className="flex flex-col items-center gap-5 py-5"
+        className="flex flex-col items-start gap-4"
       >
-        <div className="flex w-full items-center justify-between">
-          <label htmlFor="rating" className="font-medium text-neutral-500">
-            {persian ? "امتیاز:" : "Rating:"}
-          </label>
-
-          <StyledRating
-            onChange={(event) => setRate(event.target.value)}
-            id="rating"
-            name="size-large"
-            color="inherit"
-            value={rate}
-            size="large"
-          />
-        </div>
+        <fieldset className="flex flex-wrap items-center">
+          <legend className="text-sm font-semibold">{persian ? "امتیاز" : "Rating"}</legend>
+          {[1, 2, 3, 4, 5].map((value) => (
+            <label key={value} className="cursor-pointer">
+              <input
+                type="radio"
+                name="rating"
+                value={value}
+                className="peer sr-only"
+                aria-label={persian ? value.toLocaleString("fa") + " از ۵" : value + " out of 5"}
+                checked={rate === value}
+                disabled={isPending}
+                onChange={() => setRate(value)}
+              />
+              <HiStar
+                className={`size-11 rounded-lg p-2 peer-focus-visible:outline ${value <= rate ? "text-amber-500" : "text-gray-300"}`}
+              />
+            </label>
+          ))}
+        </fieldset>
         <div className="w-full">
           <textarea
+            disabled={isPending}
             {...register("comment", {
-              required: persian ? "وارد کردن نظر الزامی است." : "comment field is required",
+              required: persian ? "وارد کردن نظر الزامی است." : "Write a review before submitting.",
               pattern: {
-                value:
-                  /^(?=.*\s)[\u0600-\u06FFa-zA-Z0-9\s.,?!؛،؟:()\-]{10,300}$/,
-                message: persian ? "نظر خود را در ۱۰ تا ۳۰۰ نویسه بنویسید."
-                  : "Please write your honest review and avoid submitting random text",
+                value: /^(?=.*\s)[\u0600-\u06FFa-zA-Z0-9\s.,?!؛،؟:()\-]{10,300}$/,
+                message: persian
+                  ? "نظر خود را در ۱۰ تا ۳۰۰ نویسه بنویسید."
+                  : "Use 10–300 characters and at least two words.",
               },
             })}
-            placeholder={persian ? "نظر شما…" : "comment..."} aria-label={persian ? "متن نظر" : "Review comment"}
-            className="min-h-56 w-full resize-none rounded-xl bg-gray-100 p-3 text-sm outline-none ring-gray-300 transition-all duration-200 focus:ring-1 sm:h-14 sm:text-base"
+            placeholder={persian ? "نظر شما…" : "Write a review…"}
+            aria-label={persian ? "متن نظر" : "Review comment"}
+            className="min-h-28 w-full rounded-xl border p-4"
           ></textarea>
         </div>
         <div className="flex items-center gap-5">
-          <button
-            type="submit"
-            className="w-24 rounded-xl bg-violet-500 p-3 text-center font-medium uppercase text-white"
-          >
+          <button type="submit" className="action" disabled={isPending}>
             {persian ? "ارسال" : "submit"}
           </button>
           <button
-            onClick={() => reset()}
+            onClick={() => {
+              reset();
+              setRate(3);
+            }}
             type="button"
-            className="w-24 rounded-xl border p-3 text-center font-medium uppercase"
+            className="action secondary"
+            disabled={isPending}
           >
             {persian ? "پاک کردن" : "clear"}
           </button>
