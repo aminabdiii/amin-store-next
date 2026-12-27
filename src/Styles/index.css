@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  .base-gradient {
+    @apply from-[#663dff] via-[#aa00ff] to-[#cc4499];
+  }
+}
+@layer utilities {
+  .scrollbar::-webkit-scrollbar {
+    position: relative;
+    top: 0;
+    right: 0;
+    width: 4px;
+    opacity: 0;
+  }
+  /* .scrollbar {
+    padding: 0 !important;
+    margin: 0 !important;
+  } */
+  .scrollbar::-webkit-scrollbar-thumb {
+    background-color: #c3c7cd;
+
+    transition: ease 0.3s;
+    /* border-radius: 100vh; */
+  }
+  .scrollbar::-webkit-scrollbar-thumb:active {
+    background-color: #663dff;
+  }
+}
+
+body {
+  font-family: var(--font-montserrat), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden !important;
+}
+
+.swiper-pagination {
+  position: absolute;
+  bottom: 0px !important;
+}
+.swiper-pagination-bullet {
+  background-color: #673dffb3 !important;
+}
+.swiper-pagination-bullet-active {
+  background-color: #663dff !important;
+}
+
+input {
+  transition: all ease 300ms;
+}
+img {
+  user-select: none;
+}
+
+.Toastify__toast-body {
+  font-family: var(--font-montserrat), sans-serif !important;
+  font-weight: 500;
+}
+
+.swal2-title {
+  font-family: var(--font-montserrat), sans-serif !important;
+}
+::selection {
+  background-color: #663dff;
+  color: #fff;
+  font-weight: 700;
+}
+.swiper-slide {
+  opacity: 0.5;
+}
+
+.swiper-slide-thumb-active,
+.main-swiper {
+  opacity: 1;
+}
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Firefox */
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+:focus-visible {
+  outline: 2px solid #663dff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.store-carousel:not(.swiper-initialized) .swiper-slide {
+  width: 100%;
+}
+@media (min-width: 380px) {
+  .store-carousel:not(.swiper-initialized) .swiper-slide { width: calc((100% - 20px) / 2); margin-right: 20px; }
+}
+@media (min-width: 640px) {
+  .store-carousel:not(.swiper-initialized) .swiper-slide { width: calc((100% - 40px) / 3); }
+}
+@media (min-width: 850px) {
+  .store-carousel:not(.swiper-initialized) .swiper-slide { width: calc((100% - 60px) / 4); }
+}

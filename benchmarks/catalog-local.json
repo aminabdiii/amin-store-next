@@ -1,0 +1,136 @@
+{
+  "playwrightBrowser": "159.0.8154.112",
+  "targets": {
+    "old": "http://127.0.0.1:4302/products?s=studio",
+    "next": "http://127.0.0.1:4303/products?s=studio"
+  },
+  "runs": 9,
+  "medians": {
+    "old": {
+      "ttfbMs": 4.2,
+      "fcpMs": 232,
+      "scriptKiB": 185.2,
+      "productVisibleMs": 279.2
+    },
+    "next": {
+      "ttfbMs": 36.3,
+      "fcpMs": 144,
+      "scriptKiB": 335.3,
+      "productVisibleMs": 236.1
+    }
+  },
+  "samples": {
+    "old": [
+      {
+        "ttfbMs": 4.5,
+        "fcpMs": 216,
+        "scriptKiB": 185.2158203125,
+        "productVisibleMs": 260.4000000001397
+      },
+      {
+        "ttfbMs": 4,
+        "fcpMs": 256,
+        "scriptKiB": 185.2158203125,
+        "productVisibleMs": 310.60000000009313
+      },
+      {
+        "ttfbMs": 4.099999999860302,
+        "fcpMs": 256,
+        "scriptKiB": 185.2158203125,
+        "productVisibleMs": 307
+      },
+      {
+        "ttfbMs": 4.800000000046566,
+        "fcpMs": 248,
+        "scriptKiB": 185.2158203125,
+        "productVisibleMs": 282.19999999995343
+      },
+      {
+        "ttfbMs": 3.3999999999068677,
+        "fcpMs": 276,
+        "scriptKiB": 185.2158203125,
+        "productVisibleMs": 306.5999999998603
+      },
+      {
+        "ttfbMs": 4.5,
+        "fcpMs": 216,
+        "scriptKiB": 185.2158203125,
+        "productVisibleMs": 259.80000000004657
+      },
+      {
+        "ttfbMs": 4.300000000046566,
+        "fcpMs": 232,
+        "scriptKiB": 185.2158203125,
+        "productVisibleMs": 279.19999999995343
+      },
+      {
+        "ttfbMs": 3.8999999999068677,
+        "fcpMs": 212,
+        "scriptKiB": 185.2158203125,
+        "productVisibleMs": 247.19999999995343
+      },
+      {
+        "ttfbMs": 4.2000000001862645,
+        "fcpMs": 224,
+        "scriptKiB": 185.2158203125,
+        "productVisibleMs": 271.4000000001397
+      }
+    ],
+    "next": [
+      {
+        "ttfbMs": 34.699999999953434,
+        "fcpMs": 132,
+        "scriptKiB": 335.3203125,
+        "productVisibleMs": 228.69999999995343
+      },
+      {
+        "ttfbMs": 45.199999999953434,
+        "fcpMs": 128,
+        "scriptKiB": 335.3203125,
+        "productVisibleMs": 245.10000000009313
+      },
+      {
+        "ttfbMs": 40.700000000186265,
+        "fcpMs": 144,
+        "scriptKiB": 335.3203125,
+        "productVisibleMs": 230.5
+      },
+      {
+        "ttfbMs": 48.60000000009313,
+        "fcpMs": 160,
+        "scriptKiB": 335.3203125,
+        "productVisibleMs": 258.10000000009313
+      },
+      {
+        "ttfbMs": 36.200000000186265,
+        "fcpMs": 144,
+        "scriptKiB": 335.3203125,
+        "productVisibleMs": 246.10000000009313
+      },
+      {
+        "ttfbMs": 36.300000000046566,
+        "fcpMs": 152,
+        "scriptKiB": 335.3203125,
+        "productVisibleMs": 222.0999999998603
+      },
+      {
+        "ttfbMs": 36,
+        "fcpMs": 120,
+        "scriptKiB": 335.3203125,
+        "productVisibleMs": 236.10000000009313
+      },
+      {
+        "ttfbMs": 35.4000000001397,
+        "fcpMs": 108,
+        "scriptKiB": 335.3203125,
+        "productVisibleMs": 206.30000000004657
+      },
+      {
+        "ttfbMs": 47.199999999953434,
+        "fcpMs": 172,
+        "scriptKiB": 335.3203125,
+        "productVisibleMs": 259.5999999998603
+      }
+    ]
+  }
+}

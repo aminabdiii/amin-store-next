@@ -1,0 +1,183 @@
+import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
+
+const category = { id: 1, title: "Audio", slug: "audio" };
+const product = {
+  id: 1, title: "Studio Headphones", description: "Closed-back studio headphones.",
+  price: "49.95", discount: 10, rating: "4.50", views: 10, currency: "USD",
+  shippingLeadDays: 2, isPreSale: false, saleEnabled: true, isAvailable: true,
+  category, images: [], options: [{ id: 1, name: "color", values: [
+    { id: 1, value: "Black" }, { id: 2, value: "White" },
+  ] }],
+  variants: [
+    { id: 41, stock: 5, options: { color: "Black" } },
+    { id: 42, stock: 0, options: { color: "White" } },
+  ],
+};
+const products = [product, ...Array.from({ length: 10 }, (_, index) => ({
+  ...product, id: index + 2, title: `Desk Accessory ${index + 1}`, discount: 0, price: "25.00",
+}))];
+const articles = [
+  { id: 2, title: "Listening guide", content: "<p>Sound for everyday work.</p>", image: null },
+  { id: 1, title: "Choosing headphones", content: "<p>Find your fit.</p>", image: null },
+];
+const users = new Map();
+for (const [username, role] of [["customer", "CUSTOMER"], ["admin", "ADMIN"]]) {
+  const email = `${username}@example.test`;
+  users.set(email, { id: randomUUID(), username, fullName: `Fixture ${username}`, email, role,
+    createdAt: "2026-01-01T00:00:00.000Z", avatar: null });
+}
+const tokens = new Map();
+const refreshes = new Map();
+const carts = new Map();
+const orders = new Map();
+let rotateCount = 0;
+let unhealthy = false;
+
+function pair(user) {
+  const accessToken = randomUUID();
+  const refreshToken = randomUUID();
+  const session = { user, accessToken, refreshToken };
+  tokens.set(accessToken, session);
+  refreshes.set(refreshToken, session);
+  return { ...session, expiresIn: 900 };
+}
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, "http://127.0.0.1");
+  const path = url.pathname.replace(/^\/api\/v1/, "");
+  const method = req.method;
+  function json(status, body) {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(body === undefined ? undefined : JSON.stringify(body));
+  }
+  function page(records) {
+    const current = Number(url.searchParams.get("page") || 1);
+    const limit = Number(url.searchParams.get("limit") || 20);
+    const total = records.length;
+    return json(200, {
+      data: records.slice((current - 1) * limit, current * limit),
+      meta: { page: current, limit, total, totalPages: Math.ceil(total / limit) },
+    });
+  }
+  async function body() {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    return JSON.parse(Buffer.concat(chunks).toString() || "{}");
+  }
+  function error(status, code) {
+    return json(status, { statusCode: status, code, message: code });
+  }
+
+  if (path === "/health") return json(200, { status: "ok" });
+  if (path === "/__test/state" && method === "GET") return json(200, { rotateCount });
+  if (path === "/__test/outage" && method === "POST") {
+    unhealthy = (await body()).active;
+    return json(204);
+  }
+  if (unhealthy && path.startsWith("/products")) return error(503, "UNAVAILABLE");
+
+  if (path === "/auth/login" || path === "/auth/register") {
+    const values = await body();
+    if (path.endsWith("register")) {
+      if (users.has(values.email)) return error(409, "EMAIL_EXISTS");
+      users.set(values.email, { id: randomUUID(), username: values.username, email: values.email,
+        fullName: values.fullName, role: "CUSTOMER", createdAt: "2026-01-01T00:00:00.000Z", avatar: null });
+    }
+    const user = users.get(values.email);
+    if (!user || values.password !== "valid-password-123") return error(401, "INVALID_CREDENTIALS");
+    return json(path.endsWith("register") ? 201 : 200, pair(user));
+  }
+  if (path === "/auth/refresh") {
+    const { refreshToken } = await body();
+    const session = refreshes.get(refreshToken);
+    if (!session) return error(401, "INVALID_REFRESH");
+    refreshes.delete(refreshToken);
+    tokens.delete(session.accessToken);
+    rotateCount++;
+    return json(200, pair(session.user));
+  }
+  if (path === "/products" && method === "GET") {
+    const search = url.searchParams.get("search")?.toLowerCase();
+    const filtered = products.filter((p) =>
+      (!search || p.title.toLowerCase().includes(search)) &&
+      (url.searchParams.get("discounted") !== "true" || p.discount > 0) &&
+      (!url.searchParams.has("category") || p.category.slug === url.searchParams.get("category")));
+    return page(filtered);
+  }
+  if (path === "/categories") return page([category]);
+  if (path === "/articles") return page(articles);
+  if (/^\/articles\/\d+$/.test(path)) {
+    const article = articles.find(({ id }) => id === Number(path.split("/").at(-1)));
+    return article ? json(200, article) : error(404, "NOT_FOUND");
+  }
+  if (/^\/products\/\d+$/.test(path)) {
+    const item = products.find((p) => p.id === Number(path.split("/").at(-1)));
+    return item ? json(200, item) : error(404, "NOT_FOUND");
+  }
+  if (path.endsWith("/related")) return page(products.slice(1, 3));
+  if (path.endsWith("/reviews") && method === "GET" && !path.startsWith("/admin/")) return page([]);
+  if (path.endsWith("/views")) return json(204);
+  if (["/faqs", "/brands", "/features"].includes(path)) return page([]);
+
+  const session = tokens.get(req.headers.authorization?.replace(/^Bearer /, ""));
+  if (!session) return error(401, "INVALID_TOKEN");
+  const { user, accessToken, refreshToken } = session;
+  if (path.startsWith("/admin/") && user.role !== "ADMIN") return error(403, "FORBIDDEN");
+  if (path === "/auth/logout") {
+    tokens.delete(accessToken);
+    refreshes.delete(refreshToken);
+    return json(200, {});
+  }
+  if (path === "/auth/password") return error(401, "INVALID_PASSWORD");
+  if (path === "/users/me") return json(200, user);
+  if (path === "/admin/users") return page([...users.values()]);
+  if (path === "/admin/articles/2" && method === "PATCH") {
+    Object.assign(articles[0], await body());
+    return json(200, articles[0]);
+  }
+  if (path === "/reviews") return json(201, { approved: false });
+
+  let quantity = carts.get(user.id) || 0;
+  if (path === "/cart/items" && method === "POST") {
+    const item = await body();
+    if (item.variantId !== 41 || item.quantity !== 1 || Object.keys(item).length !== 2) {
+      return error(400, "INVALID_VARIANT");
+    }
+    quantity++;
+    carts.set(user.id, quantity);
+  } else if (path === "/cart/items/41" && method === "PATCH") {
+    quantity = (await body()).quantity;
+    carts.set(user.id, quantity);
+  } else if (method === "DELETE" && path.startsWith("/cart")) {
+    quantity = 0;
+    carts.delete(user.id);
+  }
+
+  const total = (quantity * 44.96).toFixed(2);
+  const items = quantity ? [{
+    id: 41, variantId: 41, productId: 1, title: product.title, imageUrl: null,
+    options: { color: "Black" }, quantity, price: product.price, netUnitPrice: "44.96",
+    lineTotal: total, discount: 10, isAvailable: true, stock: 5,
+  }] : [];
+  if (path.startsWith("/cart")) return json(200, { cartItems: items, total, currency: "USD", requiresResolution: false });
+
+  if (path === "/orders") {
+    const history = orders.get(user.id) || [];
+    if (method === "GET") return page(history);
+    const key = req.headers["idempotency-key"];
+    const previous = history.find((order) => order.key === key);
+    if (previous) return json(201, previous);
+    if (!key || Object.keys(await body()).length || !quantity) return error(422, "INVALID_ORDER");
+    const order = {
+      key, id: history.length + 1, total, currency: "USD", status: "PLACED", paymentStatus: "NOT_COLLECTED",
+      createdAt: "2026-01-01T00:00:00.000Z", deliveryDate: "2026-01-03",
+      items: items.map((item) => ({ ...item, unitPrice: item.price })),
+    };
+    history.unshift(order);
+    orders.set(user.id, history);
+    carts.delete(user.id);
+    return json(201, order);
+  }
+  return error(404, "NOT_FOUND");
+}).listen(4311, "127.0.0.1");
