@@ -1,10 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
+import { catalogPath } from "../routing/paths";
 
-function Logo() {
+function Logo({ locale = "en" }) {
   return (
     <Link
-      href="/home"
+      href={locale === "fa" ? catalogPath(locale) : "/home"}
       className="flex select-none items-center justify-center gap-3"
     >
       <Image src="/logo.webp" width={56} height={56} className="size-14 object-contain" alt="" />

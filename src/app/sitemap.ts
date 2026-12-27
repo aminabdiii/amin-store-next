@@ -13,13 +13,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     publicList<Product>("/products", "sitemap-products"),
     publicList<Article>("/articles", "articles"),
   ]);
-  if (products.status === "fulfilled") paths.push(...products.value.map((product) => productPath(product.id)));
   if (articles.status === "fulfilled") paths.push(...articles.value.map((article) => articlePath(article.id)));
   const catalogs = [undefined, ...(categories.status === "fulfilled" ? categories.value.map(({ slug }) => slug) : [])];
+  const localized = [
+    ...catalogs.map((category) => catalogAlternates(category)),
+    ...(products.status === "fulfilled" ? products.value.map(({ id }) => ({ en: productPath(id), fa: productPath(id, "fa") })) : []),
+  ];
   return [
     ...paths.map((path) => ({ url: new URL(path, siteUrl).href })),
-    ...catalogs.flatMap((category) => {
-      const { en, fa } = catalogAlternates(category);
+    ...localized.flatMap(({ en, fa }) => {
       const languages = { en: new URL(en, siteUrl).href, fa: new URL(fa, siteUrl).href };
       return Object.values(languages).map((url) => ({ url, alternates: { languages } }));
     }),

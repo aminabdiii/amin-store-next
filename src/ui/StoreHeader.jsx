@@ -20,7 +20,7 @@ function StoreHeader({ locale }) {
     <>
       <header className="bg-white shadow md:sticky md:inset-x-0 md:top-0 md:z-20">
         <div className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-6 p-3">
-          <Logo />
+          <Logo locale={locale} />
 
           <VerticalNav>
             <VerticalNav.Toggle locale={locale} cartProductLength={cartProductLength} />

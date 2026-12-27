@@ -9,7 +9,7 @@ import Link from "next/link";
 import styles from "@/Styles/Navbar.module.css";
 import SubMenuContainer from "./SubMenuContainer";
 import { CircularProgress } from "@mui/material";
-import { catalogPath } from "@/routing/paths";
+import { authPath, cartPath, catalogPath } from "@/routing/paths";
 import { storeCopy } from "./store-copy";
 
 function Navbar({ user, isLoading, cartProductLength, gettingCartItems, locale }) {
@@ -42,7 +42,7 @@ function Navbar({ user, isLoading, cartProductLength, gettingCartItems, locale }
           </Link>
         </li>
         <li>
-          <Link className="py-8" href="/cart" aria-label={copy.shoppingCart}>
+          <Link className="py-8" href={cartPath(locale)} aria-label={copy.shoppingCart}>
             <div className="relative">
               <HiOutlineShoppingCart size={40} />
               {user?.id && (
@@ -67,7 +67,7 @@ function Navbar({ user, isLoading, cartProductLength, gettingCartItems, locale }
             </Link>
           )}
           {!isLoading && !user?.username && (
-            <Link className={`py-8`} href="/login">
+            <Link className={`py-8`} href={authPath("/login", null, locale)}>
               <div className="flex items-center gap-1 rounded-full bg-gray-100 px-5 py-2">
                 <HiArrowRightEndOnRectangle size={24} />
                 {copy.login}

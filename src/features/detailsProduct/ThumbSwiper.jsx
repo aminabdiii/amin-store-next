@@ -12,7 +12,7 @@ import "swiper/css/free-mode";
 import "swiper/css/navigation";
 import "swiper/css/thumbs";
 
-function ThumbSwiper({ product }) {
+function ThumbSwiper({ product, locale }) {
   const [thumbsSwiper, setThumbsSwiper] = useState(null);
   const { discount, images = [], title, isAvailable } = product;
   const image = images?.[0]?.url;
@@ -87,10 +87,10 @@ function ThumbSwiper({ product }) {
           ))}
         </Swiper>
       )}
-      {discount > 0 && isAvailable && <Offer discount={discount} />}
+      {discount > 0 && isAvailable && <Offer discount={discount} locale={locale} />}
       {!isAvailable && (
         <span className="absolute left-2 top-2 z-20 rounded-xl bg-gray-600 px-2 py-0.5 text-white">
-          Out of stock
+          {locale === "fa" ? "ناموجود" : "Out of stock"}
         </span>
       )}
     </div>

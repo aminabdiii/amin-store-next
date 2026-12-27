@@ -4,6 +4,7 @@ import { authPath, getReturnPath } from "../../routing/paths";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Logo from "../../ui/Logo";
+import { authCopy } from "./auth-copy";
 import { useState } from "react";
 import { Button } from "@mui/material";
 import { Login } from "@mui/icons-material";
@@ -11,7 +12,8 @@ import { useForm } from "react-hook-form";
 
 import useLoginUser from "./useLoginUser";
 
-function LogIn() {
+function LogIn({ locale = "en" }) {
+  const copy = authCopy[locale];
   const {
     register,
     handleSubmit,
@@ -22,7 +24,7 @@ function LogIn() {
   const returnTo = useSearchParams().get("returnTo");
   const [isShowPassword, setIsShowPassword] = useState(false);
 
-  const { login, isPending } = useLoginUser();
+  const { login, isPending } = useLoginUser(locale);
 
   function onLogin(values) {
     const { email, password } = values;
@@ -31,7 +33,7 @@ function LogIn() {
       { email, password },
       {
         onSettled: () => reset(),
-        onSuccess: () => router.replace(getReturnPath(returnTo)),
+        onSuccess: () => router.replace(getReturnPath(returnTo, locale)),
       },
     );
   }
@@ -39,7 +41,7 @@ function LogIn() {
   return (
     <section className="flex min-h-dvh w-full flex-col items-center gap-8 bg-gray-100 p-5 xs:justify-center">
       <div className="scale-125">
-        <Logo />
+        <Logo locale={locale} />
       </div>
 
       <form
@@ -48,20 +50,19 @@ function LogIn() {
       >
         <div className="flex flex-col gap-6">
           <div className="text-center">
-            <h1 className="text-3xl font-black text-[#3f4bff]">Log In</h1>
+            <h1 className="text-3xl font-black text-[#3f4bff]">{copy.login}</h1>
           </div>
           <div className="flex w-full flex-col gap-4">
             <div>
               <input
                 type="email" autoComplete="email"
                 className="w-full rounded border p-2 px-3 outline-none focus:ring-2 focus:ring-[#3f4bff]"
-                placeholder="Email address" aria-label="Email address"
+                placeholder={copy.email} aria-label={copy.email} dir="ltr"
                 {...register("email", {
-                  required: "email field is required",
+                  required: copy.emailRequired,
                   pattern: {
                     value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
-                    message:
-                      "Email must include letters, numbers, and @, with at least 8 characters",
+                    message: copy.emailPattern,
                   },
                 })}
               />
@@ -75,12 +76,12 @@ function LogIn() {
               <input
                 type={isShowPassword ? "text" : "password"}
                 className="w-full rounded border p-2 px-3 outline-none focus:ring-2 focus:ring-[#3f4bff]"
-                placeholder="Password" aria-label="Password" autoComplete="current-password"
+                placeholder={copy.password} aria-label={copy.password} dir="ltr" autoComplete="current-password"
                 {...register("password", {
-                  required: "Password is required.",
+                  required: copy.passwordRequired,
                   maxLength: {
                     value: 128,
-                    message: "Use at most 128 characters.",
+                    message: copy.maxLength(128),
                   },
                 })}
               />
@@ -94,7 +95,7 @@ function LogIn() {
           <div className="flex items-center justify-between text-xs text-gray-600">
             <div className="flex gap-1">
               <label htmlFor="show-password" className="cursor-pointer">
-                show Password
+                {copy.showPassword}
               </label>
               <input
                 id="show-password"
@@ -106,8 +107,8 @@ function LogIn() {
               />
             </div>
             <div>
-              <Link href={authPath("/sign-in", returnTo)}>
-                Create an account
+              <Link href={authPath("/sign-in", returnTo, locale)}>
+                {copy.createAccount}
               </Link>
             </div>
           </div>
@@ -119,7 +120,7 @@ function LogIn() {
               disabled={isPending}
               className={`w-full rounded-lg !bg-[#3f4bff] py-1 !font-montserrat !font-semibold !text-white active:!bg-[#3f4bff]${isPending ? "!cursor-wait opacity-50" : ""}`}
             >
-              Log In
+              {copy.login}
             </Button>
         </div>
       </form>

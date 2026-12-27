@@ -25,7 +25,7 @@ function Product({ product, locale = "en" }) {
 
   return (
     <Link
-      href={productPath(id)}
+      href={productPath(id, locale)}
       className={`group relative flex h-full w-full min-w-0 flex-col justify-between gap-1 rounded-md border border-[color:var(--catalog-border,#e5e7eb)] bg-[var(--catalog-surface,#fff)] py-4 transition-all duration-200 hover:z-10 hover:shadow-md sm:flex-col ${isPreSale && isAvailable && "hover:shadow-orange-500"} ${isAvailable && !isPreSale && "hover:shadow-violet-500"} ${!isAvailable && "grayscale hover:shadow-gray-500"}`}
     >
       <div className="shrink-0 p-2">

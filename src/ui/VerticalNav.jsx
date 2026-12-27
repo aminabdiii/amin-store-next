@@ -14,7 +14,7 @@ import {
 } from "react-icons/hi2";
 import Link from "next/link";
 import { useCategories } from "../hooks/useCategories";
-import { catalogPath } from "@/routing/paths";
+import { authPath, cartPath, catalogPath } from "@/routing/paths";
 import { storeCopy } from "./store-copy";
 
 import Loader from "./Loader";
@@ -41,7 +41,7 @@ function Toggle({ cartProductLength, locale }) {
   const copy = storeCopy[locale];
   return (
     <div className="absolute end-2 flex gap-x-5 md:hidden">
-      <Link className="relative" href="/cart" aria-label={copy.shoppingCart}>
+      <Link className="relative" href={cartPath(locale)} aria-label={copy.shoppingCart}>
         <HiOutlineShoppingCart className="h-9 w-9 xs:h-10 xs:w-10" />
         <span className="absolute -end-2 -top-2 rounded-full bg-violet-500 px-2 text-white">
           {cartProductLength}
@@ -79,7 +79,7 @@ function Window({ user, cartProductLength, locale }) {
             </Link>
           ) : (
             <Link
-              href="/login"
+              href={authPath("/login", null, locale)}
               className="flex flex-wrap items-center gap-3 p-4 xs:p-5"
             >
               <HiArrowRightEndOnRectangle size={23} />
@@ -116,7 +116,7 @@ function Window({ user, cartProductLength, locale }) {
         </li>
         <li>
           <Link
-            href="/cart"
+            href={cartPath(locale)}
             className="flex flex-wrap items-center justify-between gap-3 p-4 xs:p-5"
           >
             <span className="flex items-center gap-3">

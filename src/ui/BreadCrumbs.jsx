@@ -1,16 +1,16 @@
-import { categoryPath } from "../routing/paths";
+import { catalogPath } from "../routing/paths";
 import { Breadcrumbs } from "@mui/material";
 import NavigateNextIcon from "@mui/icons-material/NavigateNext";
 import Link from "next/link";
 
-function BreadCrumbs({ title, category }) {
+function BreadCrumbs({ title, category, locale = "en" }) {
   const breadCrumbsElements = [
-    <Link key="1" href="/" className="underline-offset-2 hover:underline">
-      home
+    <Link key="1" href={locale === "fa" ? catalogPath(locale) : "/"} className="underline-offset-2 hover:underline">
+      {locale === "fa" ? "محصولات" : "home"}
     </Link>,
     <Link
       key="2"
-      href={categoryPath(category?.slug ?? category)}
+      href={catalogPath(locale, category?.slug ?? category)}
       className="underline-offset-2 hover:underline"
     >
       {category?.title ?? category}
@@ -23,7 +23,7 @@ function BreadCrumbs({ title, category }) {
       separator={
         <NavigateNextIcon fontSize="medium" className="!text-violet-500" />
       }
-      aria-label="breadcrumb"
+      aria-label={locale === "fa" ? "مسیر صفحه" : "breadcrumb"}
     >
       {breadCrumbsElements}
     </Breadcrumbs>

@@ -3,7 +3,7 @@ import { addItemToCartApi } from "../../services/cartApi";
 import { showDialog } from "../../ui/dialogs/dialogService";
 import { toast } from "react-toastify";
 
-export function useAddItemToCart() {
+export function useAddItemToCart(locale = "en") {
   const queryClient = useQueryClient();
   const { mutate: addToCart, isPending } = useMutation({
     mutationFn: addItemToCartApi,
@@ -13,14 +13,15 @@ export function useAddItemToCart() {
         queryKey: ["cart"],
       });
 
-      toast.success("added successfully!", {
+      toast.success(locale === "fa" ? "به سبد خرید اضافه شد." : "added successfully!", {
         autoClose: 3600,
       });
     },
     onError: (error) => {
       showDialog({
         status: "error",
-        title: error.message,
+        title: locale === "fa" ? "افزودن به سبد خرید انجام نشد." : error.message,
+        confirmLabel: locale === "fa" ? "باشه" : undefined,
       });
     },
   });

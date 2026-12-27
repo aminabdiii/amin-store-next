@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { loginUserApi } from "../../services/signInOrLoginApi";
 import { showDialog } from "../../ui/dialogs/dialogService";
+import { authCopy } from "./auth-copy";
 
-export function useLoginUser() {
+export function useLoginUser(locale = "en") {
   const queryClient = useQueryClient();
+  const copy = authCopy[locale];
   const { mutate: login, isPending } = useMutation({
     mutationFn: loginUserApi,
 
@@ -19,14 +21,15 @@ export function useLoginUser() {
       }
       showDialog({
         status: "success",
-        title: "logged in successfully",
-        confirmLabel: "thats great!",
+        title: copy.loggedIn,
+        confirmLabel: copy.loginConfirm,
       });
     },
     onError: (error) => {
       showDialog({
-        title: "something went wrong",
-        description: error.message,
+        title: copy.failed,
+        description: locale === "fa" ? authCopy.fa.loginError : error.message,
+        confirmLabel: locale === "fa" ? copy.loginConfirm : undefined,
         status: "error",
       });
     },

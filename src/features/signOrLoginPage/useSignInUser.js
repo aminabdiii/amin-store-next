@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { signInUser } from "../../services/signInOrLoginApi";
 import { showDialog } from "../../ui/dialogs/dialogService";
+import { authCopy } from "./auth-copy";
 
-export function useSignInUser() {
+export function useSignInUser(locale = "en") {
   const queryClient = useQueryClient();
+  const copy = authCopy[locale];
   const { mutate: signIn, isPending } = useMutation({
     mutationFn: signInUser,
 
@@ -18,14 +20,16 @@ export function useSignInUser() {
         queryClient.invalidateQueries({ queryKey: ["cart"] });
       }
       showDialog({
-        title: "registration successfully",
+        title: copy.registered,
+        confirmLabel: locale === "fa" ? copy.loginConfirm : undefined,
         status: "success",
       });
     },
     onError: (error) => {
       showDialog({
-        title: "something went wrong",
-        description: error.message,
+        title: copy.failed,
+        description: locale === "fa" ? authCopy.fa.registrationError : error.message,
+        confirmLabel: locale === "fa" ? copy.loginConfirm : undefined,
         status: "error",
       });
     },
