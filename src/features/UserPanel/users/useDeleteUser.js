@@ -4,11 +4,11 @@ import { toast } from "react-toastify";
 
 export function useDeleteUser() {
   const queryClient = useQueryClient();
-  const { mutate: deleteUser } = useMutation({
+  const { mutate: deleteUser, isPending } = useMutation({
     mutationFn: deleteUserApi,
 
     onSuccess() {
-      toast.success("the desired user has been successfully deleted");
+      toast.success("Account disabled.");
       queryClient.invalidateQueries({
         queryKey: ["allUser"],
       });
@@ -18,5 +18,5 @@ export function useDeleteUser() {
     },
   });
 
-  return { deleteUser };
+  return { deleteUser, isPending };
 }

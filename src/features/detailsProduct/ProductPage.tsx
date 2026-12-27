@@ -25,8 +25,17 @@ export async function productMetadata({ params }: ProductRouteProps, locale: Loc
   return {
     title: product.title,
     description,
-    alternates: { canonical: path, languages: { en: productPath(product.id), fa: productPath(product.id, "fa") } },
-    openGraph: { title: product.title, description, url: path, locale: locale === "fa" ? "fa_IR" : "en_US", images: product.images[0]?.url },
+    alternates: {
+      canonical: path,
+      languages: { en: productPath(product.id), fa: productPath(product.id, "fa") },
+    },
+    openGraph: {
+      title: product.title,
+      description,
+      url: path,
+      locale: locale === "fa" ? "fa_IR" : "en_US",
+      images: product.images[0]?.url,
+    },
   };
 }
 
@@ -35,20 +44,37 @@ async function Related({ id, locale }: { id: number; locale: Locale }) {
   if (!results) return <RefreshError locale={locale} />;
   return (
     <section>
-      <Heading title={locale === "fa" ? "محصولات مرتبط" : "Related Products"} />
+      <Heading title={locale === "fa" ? "محصولات مرتبط" : "Related products"} />
       {results.data.length ? (
         <div className="grid gap-5 vxs:grid-cols-2 sm:grid-cols-3 850:grid-cols-4">
-          {results.data.map((product) => <Product key={product.id} product={product} locale={locale} />)}
+          {results.data.map((product) => (
+            <Product key={product.id} product={product} locale={locale} />
+          ))}
         </div>
-      ) : <Empty title={locale === "fa" ? "محصول مرتبطی پیدا نشد" : "No related products"}
-        description={locale === "fa" ? "در حال حاضر پیشنهادی برای این محصول وجود ندارد." : "There are currently no related products recommended for this item."} />}
+      ) : (
+        <Empty
+          title={locale === "fa" ? "محصول مرتبطی پیدا نشد" : "No related products"}
+          description={
+            locale === "fa"
+              ? "در حال حاضر پیشنهادی برای این محصول وجود ندارد."
+              : "There are currently no related products recommended for this item."
+          }
+        />
+      )}
     </section>
   );
 }
 
-export default async function ProductPage({ params, searchParams, locale }: ProductRouteProps & { locale: Locale }) {
+export default async function ProductPage({
+  params,
+  searchParams,
+  locale,
+}: ProductRouteProps & { locale: Locale }) {
   const { productId } = await params;
-  const result = await getProduct(productId).then((product) => ({ product }), () => null);
+  const result = await getProduct(productId).then(
+    (product) => ({ product }),
+    () => null,
+  );
   if (!result) return <RefreshError locale={locale} />;
   if (!result.product) {
     if (!/^\d+$/.test(productId)) {
@@ -62,14 +88,20 @@ export default async function ProductPage({ params, searchParams, locale }: Prod
   const { product } = result;
 
   return (
-    <Container className="">
+    <Container>
       <BreadCrumbs title={product.title} category={product.category} locale={locale} />
-      <section className="my-5 flex flex-col items-center gap-8 border-b-2 pb-5 md:flex-row md:items-start md:justify-between">
+      <section className="my-8 grid items-start gap-7 md:grid-cols-2 md:gap-[6%] lg:mb-14">
         <ThumbSwiper key={product.id} product={product} locale={locale} />
         <ProductInformation key={product.id} product={product} locale={locale} />
       </section>
       <ProductReviews key={product.id} locale={locale} />
-      <Suspense fallback={<p role="status">{locale === "fa" ? "در حال بارگیری محصولات مرتبط…" : "Loading related products…"}</p>}>
+      <Suspense
+        fallback={
+          <p role="status">
+            {locale === "fa" ? "در حال بارگیری محصولات مرتبط…" : "Loading related products…"}
+          </p>
+        }
+      >
         <Related id={product.id} locale={locale} />
       </Suspense>
     </Container>

@@ -8,7 +8,12 @@ import { purchasesPath } from "../../routing/paths";
 export function useInsertUserPurchases(locale) {
   const router = useRouter();
   const client = useQueryClient();
-  const { mutate: insertPurchases, isPending } = useMutation({
+  const {
+    mutate: insertPurchases,
+    isPending,
+    error,
+  } = useMutation({
+    mutationKey: ["cart"],
     mutationFn: insertUserPurchases,
     onSuccess: async (_, { userId }) => {
       finishCheckout(userId);
@@ -22,7 +27,9 @@ export function useInsertUserPurchases(locale) {
       toast.success(locale === "fa" ? "سفارش شما ثبت شد." : "Your order has been registered");
       router.push(purchasesPath(locale));
     },
-    onError: (error) => toast.error(locale === "fa" ? "ثبت سفارش انجام نشد. سبد خرید را بررسی کنید و دوباره تلاش کنید." : error.message),
+    onError: (error) => {
+      if (error.statusCode === 409) return client.invalidateQueries({ queryKey: ["cart"] });
+    },
   });
-  return { insertPurchases, isPending };
+  return { insertPurchases, isPending, error };
 }

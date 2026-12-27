@@ -1,18 +1,19 @@
+import { useId } from "react";
 function ProductsInputBox({ title, type, register, defaultValue }) {
+  const id = useId();
   return (
     <div className="flex w-full flex-col gap-2">
-      <label className="font-semibold text-gray-900" htmlFor={title}>
+      <label className="font-semibold first-letter:uppercase" htmlFor={id}>
         {title}
       </label>
       <input
-        className="w-full rounded border p-2.5 text-sm font-medium text-neutral-500 outline-none"
-        id={title}
+        className="w-full rounded-xl border p-3 text-base"
+        id={id}
         name={title}
         type={type}
         step={title === "price" ? "0.01" : undefined}
         defaultValue={defaultValue}
-        placeholder={`Enter product ${title}`}
-        onWheel={(event) => event.preventDefault()}
+        placeholder={`Enter ${title}`}
         {...register}
       />
     </div>

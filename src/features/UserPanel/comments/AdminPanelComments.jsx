@@ -1,78 +1,31 @@
 "use client";
 
+import Empty from "../../../ui/Empty";
 import QueryError from "../../../ui/QueryError";
 import UserPanelContainer from "../UserPanelContainer";
 import { useAllComments } from "./useAllComments";
 import AdminPanelCommentBox from "./AdminPanelCommentBox";
-import { Skeleton } from "@mui/material";
+import PageLoader from "../../../ui/PageLoader";
 import LoadMoreButton from "../../../ui/LoadMoreButton";
-import { useInView } from "react-intersection-observer";
-import useInfiniteScroll from "../../../hooks/useInfiniteScroll";
-
-const SKELETON_COUNT = 9;
 
 function AdminPanelComments() {
-  const {
-    error,
-    refetch,
-    commentPage,
-    isLoading,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useAllComments();
-  const { ref, inView } = useInView();
+  const query = useAllComments();
+  const { error, refetch, isLoading, data } = query;
 
-  useInfiniteScroll({ fetchNextPage, inView });
+  if (error && !data) return <QueryError onRetry={refetch} />;
 
-  if (error) return <QueryError onRetry={refetch} />;
-
-  if (isLoading) {
-    return (
-      <UserPanelContainer>
-        <div className="grid grid-cols-1 gap-6 vxs:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
-          {Array(SKELETON_COUNT)
-            .fill(0)
-            .map((_, index) => {
-              return (
-                <Skeleton
-                  key={`comment-skeleton-${index}`}
-                  className="!rounded-xl"
-                  variant="rounded"
-                  animation="wave"
-                  height={381}
-                />
-              );
-            })}
-        </div>
-      </UserPanelContainer>
-    );
-  }
+  if (isLoading) return <PageLoader />;
 
   return (
     <UserPanelContainer>
-      <div className="grid grid-cols-1 gap-6 vxs:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
-        {commentPage.map((comments) => {
-          return comments.map((comment) => {
-            return (
-              <AdminPanelCommentBox
-                key={`comment-${comment.id}`}
-                comment={comment}
-              />
-            );
-          });
-        })}
-        {hasNextPage && (
-          <div
-            className="col-span-1 flex w-full justify-center vxs:col-span-2 sm:col-span-3 xl:col-span-4"
-            ref={ref}
-          >
-            <LoadMoreButton
-              fetchNextPage={fetchNextPage}
-              isFetchingNextPage={isFetchingNextPage}
-            />
-          </div>
-        )}
+      <div className="grid grid-cols-1 gap-6 xs:grid-cols-2 xl:grid-cols-3">
+        {data.pages
+          .flatMap((page) => page.data)
+          .map((comment) => {
+            return <AdminPanelCommentBox key={`comment-${comment.id}`} comment={comment} />;
+          })}
+        {!data.pages[0].data.length && <Empty title="No reviews yet" />}
+        <LoadMoreButton query={query} />
       </div>
     </UserPanelContainer>
   );

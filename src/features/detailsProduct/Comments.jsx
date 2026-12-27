@@ -1,21 +1,18 @@
-import { Star } from "@mui/icons-material";
+import { FiStar } from "react-icons/fi";
 import MediaImage from "../../ui/MediaImage";
 
-function Comments({ comments }) {
+function Comments({ comments, locale }) {
   if (!comments?.length) return null;
 
   return (
-    <div className="flex flex-col gap-5 md:w-1/2">
+    <div className="flex flex-col gap-5 ">
       {comments.map((comment) => {
         if (!comment.approved) return null;
         return (
-          <div
-            key={comment.id}
-            className="flex flex-col gap-2.5 rounded-xl bg-gray-100 p-4"
-          >
+          <div key={comment.id} className="flex flex-col gap-2.5 rounded-xl bg-gray-100 p-4">
             <div className="flex items-center justify-between border-b pb-4">
               <div className="flex items-center gap-3.5">
-                <div className="h-16 w-16 overflow-hidden rounded-full">
+                <div className="size-10 overflow-hidden rounded-full">
                   <MediaImage
                     src={comment.user?.avatarUrl}
                     className="h-full w-full"
@@ -24,26 +21,24 @@ function Comments({ comments }) {
                   />
                 </div>
                 <div className="space-y-1">
-                  <h4 className="font-medium">{comment.user?.fullName}</h4>
+                  <h4 className="font-medium">
+                    <bdi>{comment.user?.fullName}</bdi>
+                  </h4>
                   <p className="text-sm font-medium text-neutral-500">
-                    {comment.createdAt
-                      .slice(0, 10)
-                      .split("-")
-                      .reverse()
-                      .join("/")}
+                    {new Date(comment.createdAt).toLocaleDateString(locale, { timeZone: "UTC" })}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-0.5 font-bold text-violet-500">
+              <div className="flex items-center gap-0.5 font-bold text-amber-700">
                 <span>
-                  <Star />
+                  <FiStar />
                 </span>
-                <span>{comment.rating}</span>
+                <span>{Number(comment.rating).toLocaleString(locale)}</span>
               </div>
             </div>
             <div>
-              <p className="min-h-28 text-pretty break-words text-sm leading-6 text-gray-900 sm:text-base sm:leading-7">
-                {comment.content}
+              <p className=" text-pretty break-words text-sm leading-6 text-gray-900 sm:text-base sm:leading-7">
+                <bdi>{comment.content}</bdi>
               </p>
             </div>
           </div>

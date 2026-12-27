@@ -1,83 +1,92 @@
-import {
-  HiArrowRightEndOnRectangle,
-  HiChevronDown,
-  HiOutlineShoppingCart,
-  HiOutlineUser,
-} from "react-icons/hi2";
+import { Suspense } from "react";
+import { useDisclosure } from "@/hooks/useDisclosure";
 import Link from "next/link";
-
-import styles from "@/Styles/Navbar.module.css";
-import SubMenuContainer from "./SubMenuContainer";
-import { CircularProgress } from "@mui/material";
-import { authPath, cartPath, catalogPath } from "@/routing/paths";
+import { usePathname, useSearchParams } from "next/navigation";
+import { HiChevronDown, HiChevronRight } from "react-icons/hi2";
+import { catalogPath, homePath, aboutPath, articlesPath } from "@/routing/paths";
+import { useCategories } from "@/hooks/useCategories";
 import { storeCopy } from "./store-copy";
+import QueryError from "./QueryError";
 
-function Navbar({ user, isLoading, cartProductLength, gettingCartItems, locale }) {
+function Categories({ locale }) {
+  const { categories = [], isLoading, error, refetch } = useCategories();
   const copy = storeCopy[locale];
+  const { root, button, expanded, setExpanded } = useDisclosure();
   return (
-    <nav aria-label={copy.store} className="hidden md:block">
-      <ul
-        className="relative font-semibold text-gray-900 md:flex md:items-center md:gap-x-[23px] md:gap-y-5 md:text-sm md:uppercase xl:gap-x-8"
-        id="desktop-nav"
-      >
-        <li>
-          <Link className={`py-8 ${styles["animate-border"]}`} href={catalogPath(locale)}>
-            {copy.products}
-          </Link>
-        </li>
-        <li className="group relative">
-          <button type="button"
-            className={`py-8 ${styles["animate-border"]} cursor-pointer select-none`}
-          >
-            <span className="p-0">
-              {copy.categories}{" "}
-              <HiChevronDown className="inline transition-transform group-hover:-rotate-180" />
-            </span>
-          </button>
-          <SubMenuContainer locale={locale} />
-        </li>
-        <li>
-          <Link className={`py-8 ${styles["animate-border"]}`} href="/about-us">
-            {copy.about}
-          </Link>
-        </li>
-        <li>
-          <Link className="py-8" href={cartPath(locale)} aria-label={copy.shoppingCart}>
-            <div className="relative">
-              <HiOutlineShoppingCart size={40} />
-              {user?.id && (
-                <span
-                  className={`absolute -end-2 -top-2 rounded-full px-2 py-1 text-xs text-white ${gettingCartItems ? "animate-pulse bg-gray-500" : "bg-violet-500"}`}
-                >
-                  {user?.id && gettingCartItems ? "0" : cartProductLength}
-                </span>
-              )}
-            </div>
-          </Link>
-        </li>
-        <li className="max-w-[169px] text-sm">
-          {isLoading && <CircularProgress color="secondary" />}
-
-          {!isLoading && user?.username && (
-            <Link className={`py-8 normal-case`} href="/userPanel">
-              <div className="flex items-center gap-1 rounded-full bg-gray-100 px-5 py-2">
-                <HiOutlineUser size={24} />
-                {user.username.slice(0, 12)}
-              </div>
-            </Link>
+    <div ref={root} className="relative">
+      <button type="button" ref={button} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {copy.categories} <HiChevronDown className={expanded ? "rotate-180" : ""} />
+      </button>
+      {expanded && (
+        <div className="category-links">
+          {error ? (
+            <QueryError onRetry={refetch} locale={locale} />
+          ) : isLoading ? (
+            <p className="p-3" role="status">
+              {copy.loading}
+            </p>
+          ) : (
+            <>
+              {categories.map(({ id, slug, title }) => (
+                <Link key={id} href={catalogPath(locale, slug)} onClick={() => setExpanded(false)}>
+                  <bdi>{title}</bdi>
+                  <HiChevronRight className="rtl:rotate-180" />
+                </Link>
+              ))}
+              <Link href={catalogPath(locale)} onClick={() => setExpanded(false)}>
+                {copy.allProducts}
+              </Link>
+            </>
           )}
-          {!isLoading && !user?.username && (
-            <Link className={`py-8`} href={authPath("/login", null, locale)}>
-              <div className="flex items-center gap-1 rounded-full bg-gray-100 px-5 py-2">
-                <HiArrowRightEndOnRectangle size={24} />
-                {copy.login}
-              </div>
-            </Link>
-          )}
-        </li>
-      </ul>
-    </nav>
+        </div>
+      )}
+    </div>
   );
 }
 
-export default Navbar;
+function CatalogLinks({ catalog, copy, deals }) {
+  return (
+    <>
+      <Link href={catalog} aria-current={deals === false ? "page" : undefined}>
+        {copy.products}
+      </Link>
+      <Link href={catalog + "?discount-products=true"} aria-current={deals ? "page" : undefined}>
+        {copy.deals}
+      </Link>
+    </>
+  );
+}
+
+function CurrentCatalogLinks({ catalog, copy }) {
+  const deals = useSearchParams().get("discount-products") === "true";
+  return <CatalogLinks catalog={catalog} copy={copy} deals={deals} />;
+}
+
+export default function Navbar({ locale, mobile = false }) {
+  const copy = storeCopy[locale];
+  const pathname = usePathname();
+  const catalog = catalogPath(locale);
+  const links = <CatalogLinks catalog={catalog} copy={copy} />;
+  return (
+    <nav aria-label={copy.store} className={mobile ? "store-nav mobile-nav" : "store-nav desktop-nav"}>
+      {mobile && <Link href={homePath(locale)}>{copy.home}</Link>}
+      {pathname === catalog ? (
+        <Suspense fallback={links}>
+          <CurrentCatalogLinks copy={copy} catalog={catalog} />
+        </Suspense>
+      ) : (
+        links
+      )}
+      <Categories locale={locale} />
+      <Link
+        href={articlesPath(locale)}
+        aria-current={pathname.startsWith(articlesPath(locale)) ? "page" : undefined}
+      >
+        {copy.articles}
+      </Link>
+      <Link href={aboutPath(locale)} aria-current={pathname === aboutPath(locale) ? "page" : undefined}>
+        {copy.about}
+      </Link>
+    </nav>
+  );
+}

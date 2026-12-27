@@ -66,21 +66,11 @@ const Caption = Node.create({
   renderHTML: () => ["figcaption", 0],
 });
 
-const imageAttributes = [
-  "src",
-  "alt",
-  "title",
-  "width",
-  "height",
-  "style",
-  "class",
-];
+const imageAttributes = ["src", "alt", "title", "width", "height", "style", "class"];
 const linkAttributes = ["href", "target", "rel", "title"];
 function attributes(element, names) {
   return Object.fromEntries(
-    names
-      .filter((name) => element.hasAttribute(name))
-      .map((name) => [name, element.getAttribute(name)]),
+    names.filter((name) => element.hasAttribute(name)).map((name) => [name, element.getAttribute(name)]),
   );
 }
 
@@ -100,8 +90,7 @@ const LinkedImage = Node.create({
       priority: 1100,
       getAttrs(element) {
         const image = element.firstElementChild;
-        if (element.children.length !== 1 || image?.tagName !== "IMG")
-          return false;
+        if (element.children.length !== 1 || image?.tagName !== "IMG") return false;
         return {
           image: attributes(image, imageAttributes),
           link: attributes(element, linkAttributes),

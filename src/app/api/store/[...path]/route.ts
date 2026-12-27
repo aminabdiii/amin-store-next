@@ -58,10 +58,12 @@ async function startSession(request: NextRequest, response: Response) {
     return failure(502, "INVALID_SESSION", "The store returned an invalid session.");
   }
   const outgoing = NextResponse.json({ user: data.user }, { status: response.status, headers });
-  outgoing.cookies.set(accessCookie, data.accessToken,
-    cookieOptions(request, sessionPath, data.expiresIn));
-  outgoing.cookies.set(refreshCookie, data.refreshToken,
-    cookieOptions(request, sessionPath, 30 * 24 * 60 * 60));
+  outgoing.cookies.set(accessCookie, data.accessToken, cookieOptions(request, sessionPath, data.expiresIn));
+  outgoing.cookies.set(
+    refreshCookie,
+    data.refreshToken,
+    cookieOptions(request, sessionPath, 30 * 24 * 60 * 60),
+  );
   return outgoing;
 }
 
@@ -159,12 +161,13 @@ async function handler(request: NextRequest, { params }: RouteContext<"/api/stor
     }
     const outgoing = browserResponse(response);
     if ((isLogout || isPassword) && response.ok) clearSession(request, outgoing);
-    if (response.ok && request.method !== "GET" && segments[0] === "admin" &&
-        segments[1] === "articles") {
+    if (response.ok && request.method !== "GET" && segments[0] === "admin" && segments[1] === "articles") {
       revalidateTag("articles", { expire: 0 });
-      revalidatePath("/home");
-      revalidatePath("/articles");
-      if (segments[2]) revalidatePath(`/articles/${segments[2]}`);
+      for (const prefix of ["", "/fa"]) {
+        revalidatePath(prefix + "/home");
+        revalidatePath(prefix + "/articles");
+        if (segments[2]) revalidatePath(prefix + "/articles/" + segments[2]);
+      }
     }
     return outgoing;
   } catch {

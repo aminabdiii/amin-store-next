@@ -1,41 +1,26 @@
 "use client";
 
+import Empty from "../../../ui/Empty";
 import QueryError from "../../../ui/QueryError";
-import { Skeleton } from "@mui/material";
+import PageLoader from "../../../ui/PageLoader";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { nextPage } from "../../../services/apiClient";
 import { getAdminProducts } from "../../../services/productsApi";
 
 import UserPanelContainer from "../UserPanelContainer";
 import AdminProductBox from "./AdminProductBox";
 import CreateProductForm from "./CreateProductForm";
 import { useCategories } from "../../../hooks/useCategories";
-import { useInView } from "react-intersection-observer";
 
 import LoadMoreButton from "../../../ui/LoadMoreButton";
-import useInfiniteScroll from "../../../hooks/useInfiniteScroll";
 
 function AdminPanelProducts() {
-  const { ref, inView } = useInView();
-  const {
-    data,
-    error: productsError,
-    refetch: refetchProducts,
-    isLoading: isGetttingProducts,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useInfiniteQuery({
+  const query = useInfiniteQuery({
     queryKey: ["admin-products"],
-    queryFn: ({ pageParam = 1 }) => getAdminProducts({ pageParam }),
+    queryFn: ({ pageParam }) => getAdminProducts({ pageParam }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage) =>
-      lastPage.meta.page < lastPage.meta.totalPages
-        ? lastPage.meta.page + 1
-        : undefined,
+    getNextPageParam: nextPage,
   });
-  const pages = data?.pages?.map((page) => page.data) ?? [];
-
-  useInfiniteScroll({ fetchNextPage, inView });
 
   const {
     categories,
@@ -44,67 +29,32 @@ function AdminPanelProducts() {
     isLoading: isGettingCategories,
   } = useCategories();
 
-  const isLoading = isGetttingProducts || isGettingCategories;
+  const isLoading = query.isLoading || isGettingCategories;
 
-  if (productsError || categoriesError)
+  if ((query.error && !query.data) || categoriesError)
     return (
       <QueryError
         onRetry={() => {
-          refetchProducts();
+          query.refetch();
           refetchCategories();
         }}
       />
     );
 
-  if (isLoading) {
-    return (
-      <UserPanelContainer>
-        <div className="flex justify-center md:justify-start">
-          <Skeleton
-            variant="rounded"
-            animation="wave"
-            height={51}
-            width={200}
-            className="rounded-[27px]"
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-3 xs:grid-cols-3 lg:gap-6">
-          <Skeleton variant="rounded" animation="wave" height={275} />
-          <Skeleton variant="rounded" animation="wave" height={275} />
-          <Skeleton variant="rounded" animation="wave" height={275} />
-          <Skeleton variant="rounded" animation="wave" height={275} />
-          <Skeleton variant="rounded" animation="wave" height={275} />
-          <Skeleton variant="rounded" animation="wave" height={275} />
-        </div>
-      </UserPanelContainer>
-    );
-  }
+  if (isLoading) return <PageLoader />;
 
   return (
     <UserPanelContainer>
-      <>
-        <CreateProductForm categories={categories} />
-      </>
-      <>
-        <div className="grid grid-cols-1 gap-3 xxs:grid-cols-2 xs:grid-cols-3 lg:gap-6">
-          {pages.map((products) => {
-            return products.map((product) => (
-              <AdminProductBox key={product.id} product={product} />
-            ));
-          })}
-          {hasNextPage && (
-            <div
-              className="col-span-1 flex w-full justify-center 450:col-span-2 md:col-span-3"
-              ref={ref}
-            >
-              <LoadMoreButton
-                fetchNextPage={fetchNextPage}
-                isFetchingNextPage={isFetchingNextPage}
-              />
-            </div>
-          )}
-        </div>
-      </>
+      <CreateProductForm categories={categories} />
+      <div className="grid grid-cols-1 gap-3 vxs:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+        {query.data.pages
+          .flatMap((page) => page.data)
+          .map((product) => (
+            <AdminProductBox key={product.id} product={product} />
+          ))}
+        {!query.data.pages[0].data.length && <Empty title="No products yet" />}
+        <LoadMoreButton query={query} />
+      </div>
     </UserPanelContainer>
   );
 }

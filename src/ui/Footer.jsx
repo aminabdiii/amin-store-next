@@ -1,54 +1,32 @@
 import Link from "next/link";
-import Logo from "./Logo";
-import { Email, GitHub, Telegram } from "@mui/icons-material";
+import { FiGithub, FiMail, FiSend } from "react-icons/fi";
+import { catalogPath, aboutPath, articlesPath } from "@/routing/paths";
 import { storeCopy } from "./store-copy";
+import Logo from "./Logo";
 
-function Footer({ locale }) {
+export default function Footer({ locale }) {
   const copy = storeCopy[locale];
   return (
-    <footer className="border-t bg-gray-100 py-5 text-gray-900">
-      <section className="mx-auto flex max-w-7xl flex-col gap-6 px-5">
-        <div className="flex flex-wrap items-center justify-between max-xxs:justify-center">
-          <Logo />
-          <div className="flex flex-wrap justify-between gap-2 text-2xl">
-            <Link
-              className="p-2 text-3xl"
-              title="Github"
-              href="https://github.com/aminabdiii"
-              target="_blank"
-            >
-              <GitHub fontSize="inherit" />
-            </Link>
-            <Link
-              className="p-2 text-3xl"
-              href="https://t.me/AminAP9"
-              target="_blank"
-            >
-              <Telegram fontSize="inherit" />
-            </Link>
-            <Link
-              className="p-2 text-3xl"
-              href="mailto:aminabdiii2006@gmail.com"
-              target="_blank"
-            >
-              <Email fontSize="inherit" />
-            </Link>
-          </div>
+    <footer className="store-footer">
+      <div className="shell flex flex-wrap items-center justify-between gap-6 py-10">
+        <Logo locale={locale} />
+        <div className="flex flex-wrap items-center gap-6 text-sm font-medium">
+          <Link href={catalogPath(locale)}>{copy.allProducts}</Link>
+          <Link href={articlesPath(locale)}>{copy.articles}</Link>
+          <Link href={aboutPath(locale)}>{copy.about}</Link>
         </div>
-        <div>
-          <p className="text-center text-xs font-semibold leading-loose xs:text-sm xs:leading-7 sm:text-[15px]">
-            {copy.welcome}
-          </p>
+        <div className="flex items-center gap-1">
+          <a className="icon-btn" href="https://github.com/aminabdiii" aria-label="GitHub">
+            <FiGithub />
+          </a>
+          <a className="icon-btn" href="https://t.me/AminAP9" aria-label="Telegram">
+            <FiSend />
+          </a>
+          <a className="icon-btn" href="mailto:aminabdiii2006@gmail.com" aria-label="Email">
+            <FiMail />
+          </a>
         </div>
-        <div className="h-[2.5px] w-full bg-gradient-to-l from-transparent via-violet-500 via-50% to-transparent"></div>
-        <div>
-          <span className="text-center text-[11px] 450:text-sm">
-            {copy.copyright}
-          </span>
-        </div>
-      </section>
+      </div>
     </footer>
   );
 }
-
-export default Footer;

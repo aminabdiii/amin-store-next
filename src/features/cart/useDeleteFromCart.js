@@ -2,21 +2,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { removeItemToCartApi } from "../../services/cartApi";
 import { showDialog } from "../../ui/dialogs/dialogService";
 
-export function useDeleteFromCart() {
+export function useDeleteFromCart(locale) {
   const queryClient = useQueryClient();
 
   const { mutate: removeFromCartById, isPending } = useMutation({
     mutationKey: ["cart"],
     mutationFn: removeItemToCartApi,
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["cart"],
-      });
-    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["cart"] }),
     onError: (error) => {
       showDialog({
-        title: error.message,
+        title: locale === "fa" ? "حذف محصول انجام نشد." : error.message,
         status: "error",
       });
     },

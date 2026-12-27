@@ -1,15 +1,10 @@
-import { HiOutlineShoppingBag } from "react-icons/hi";
-import { HiCalendarDays } from "react-icons/hi2";
 import { useUploadAvatar } from "./useUploadAvatar";
 import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 import { useUpdateUser } from "./useUpdateUser";
-import { CircularProgress } from "@mui/material";
+import Spinner from "@/ui/Spinner";
 import { useQueryClient } from "@tanstack/react-query";
 
-import DetailsBox from "./DetailsBox";
-import DetailsBoxContainer from "./DetailsBoxContainer";
-import WelcomeMessageTitle from "./WelcomeMessageTitle";
 import InputBox from "./InputBox";
 import InputsContainer from "./InputsContainer";
 import ChangePassword from "./ChangePassword";
@@ -23,12 +18,7 @@ function AccountDetails({ user, cartItemsLength }) {
   const { updateUser, isUpdatingUser } = useUpdateUser();
   const { register, handleSubmit } = useForm();
 
-  const {
-    email,
-    fullName: userFullName,
-    username: userName,
-    avatar: currentAvatar,
-  } = user;
+  const { email, fullName: userFullName, username: userName, avatar: currentAvatar } = user;
   const avatarUrlPath = currentAvatar?.url;
   const createdAt = new Date(user.createdAt).toLocaleDateString();
   async function handleUpdateUser({ avatar, fullName }) {
@@ -50,27 +40,14 @@ function AccountDetails({ user, cartItemsLength }) {
 
   return (
     <UserPanelContainer>
-      <WelcomeMessageTitle fullName={userFullName} /> {/* Welcome, ... dear */}
-      <DetailsBoxContainer>
-        <DetailsBox
-          backgroundColor="#663dff"
-          icon={<HiOutlineShoppingBag size={32} />}
-          title="Cart Items Count"
-          value={`${cartItemsLength} Product`}
-        />
-
-        <DetailsBox
-          backgroundColor="#cc4499"
-          icon={<HiCalendarDays size={32} />}
-          title="Registered Date"
-          value={createdAt}
-        />
-      </DetailsBoxContainer>
-      <form
-        onSubmit={handleSubmit(handleUpdateUser, handleUpdateUserError)}
-        className="space-y-6 rounded-2xl bg-white p-[18px]"
-      >
-        <HeadLine>Account Details</HeadLine>
+      <div className="space-y-3">
+        <h1 className="page-title">Welcome, {userFullName}</h1>
+        <p className="text-sm text-[var(--muted)]">
+          Member since {createdAt} · {cartItemsLength} {cartItemsLength === 1 ? "item" : "items"} in cart
+        </p>
+      </div>
+      <form onSubmit={handleSubmit(handleUpdateUser, handleUpdateUserError)} className="max-w-3xl space-y-5">
+        <HeadLine>Profile</HeadLine>
         <UploadImageSection
           avatarUrlPath={avatarUrlPath}
           isUploading={isUploading}
@@ -79,7 +56,7 @@ function AccountDetails({ user, cartItemsLength }) {
 
         <InputsContainer>
           <InputBox
-            title="FullName"
+            title="Full name"
             id="FullName"
             defaultValue={userFullName}
             register={{
@@ -92,12 +69,7 @@ function AccountDetails({ user, cartItemsLength }) {
               }),
             }}
           />
-          <InputBox
-            title="UserName"
-            id="UserName"
-            defaultValue={userName}
-            isDisabled={true}
-          />
+          <InputBox title="Username" id="UserName" defaultValue={userName} isDisabled={true} />
           <InputBox
             title="Email"
             id="Email"
@@ -107,16 +79,8 @@ function AccountDetails({ user, cartItemsLength }) {
           />
         </InputsContainer>
         <div className="text-center xs:text-start">
-          <button
-            type="submit"
-            className="w-24 rounded-xl bg-violet-500 p-3 text-center font-medium uppercase text-white"
-            disabled={isUploading || isUpdatingUser}
-          >
-            {isUploading || isUpdatingUser ? (
-              <CircularProgress size={16} color="inherit" />
-            ) : (
-              "submit"
-            )}
+          <button type="submit" className="action" disabled={isUploading || isUpdatingUser}>
+            {isUploading || isUpdatingUser ? <Spinner /> : "Save changes"}
           </button>
         </div>
       </form>

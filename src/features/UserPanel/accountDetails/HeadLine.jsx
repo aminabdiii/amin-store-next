@@ -1,5 +1,5 @@
 function HeadLine({ children }) {
-  return <h4 className="border-b pb-[18px] font-semibold">{children}</h4>;
+  return <h2 className="border-b pb-3 text-xl font-semibold">{children}</h2>;
 }
 
 export default HeadLine;

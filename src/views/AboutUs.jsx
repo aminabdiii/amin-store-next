@@ -1,99 +1,29 @@
-"use client";
-
+import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  ArrowBack,
-  EmailOutlined,
-  GitHub,
-  Telegram,
-} from "@mui/icons-material";
-
-import ParticlesComponent from "../ui/ParticlesComponents";
-import styles from "../Styles/AboutUs.module.css";
-import Logo from "../ui/Logo";
-
-
-function AboutUs() {
-  const router = useRouter();
-
+import { catalogPath } from "../routing/paths";
+export default function AboutUs({ locale }) {
+  const fa = locale === "fa";
   return (
-    <>
-      <div
-        className={`${styles["background-image"]} scrollbar flex scroll-m-0 scroll-p-0 flex-col gap-10 px-3 will-change-scroll`}
-      >
-        <header
-            className="z-50 mx-auto flex w-full max-w-7xl justify-between p-3"
-        >
-          <Logo />
-          <button
-            className="flex items-center gap-1 rounded-xl border border-gray-300 px-8 font-bold uppercase text-gray-300 transition-colors hover:bg-gray-300 hover:text-black"
-            type="button" aria-label="Go back" onClick={() => router.back()}
-          >
-            <ArrowBack />
-          </button>
-        </header>
-        <section className="mx-auto flex h-full max-w-3xl flex-col items-center gap-10 px-3">
-          <h1 className="h-fit text-3xl font-extrabold text-gray-100 transition-all duration-300 hover:text-white vxs:text-4xl sm:text-5xl md:text-6xl">
-            Hi, I’m AMiN AP
-          </h1>
-          <div className="z-50 text-pretty text-lg font-bold leading-loose text-gray-300 selection:bg-[#282828]">
-            <p
-            className={`h-fit break-words transition-colors hover:text-white`}
-              data-aos="fade-up"
-            >
-              Hello, I’m Amin. I’m really glad that you took the time to view my
-              portfolio.
-            </p>
-            <p
-            className="h-fit break-words transition-colors hover:text-white"
-            >
-              I’d like to give you a brief introduction about myself:
-            </p>
-            <p
-            className="h-fit break-words py-5 transition-colors hover:text-white"
-            >
-              My name is Amin, born on January 31, 2006. I’m 18 years old and
-              have been involved in front-end development for about a year and a
-              half now. I’ve gained hands-on experience with technologies such
-              as HTML, CSS, Tailwind CSS, JavaScript, React JS, MUI, React
-              Query, React Router, and more...
-            </p>
-            <p
-            className="h-fit break-words transition-colors hover:text-white"
-            >
-              I have a perfectionist personality and am particularly meticulous
-              when it comes to design. I always strive to ensure that the final
-              product is delivered in the best possible form.
-            </p>
-          </div>
-          <div
-            className="flex w-full items-center justify-between pb-10 text-lg font-semibold text-gray-300"
-          >
-            <span>contact me:</span>
-            <ul className="flex gap-4 text-3xl">
-              <li className="hover:text-white">
-                <Link href="https://github.com/aminabdiii" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-                  <GitHub fontSize="inherit" />
-                </Link>
-              </li>
-              <li className="hover:text-white">
-                <Link href="https://t.me/AminAP9" target="_blank" rel="noopener noreferrer" aria-label="Telegram">
-                  <Telegram fontSize="inherit" />
-                </Link>
-              </li>
-              <li className="hover:text-white">
-                <Link href="mailto:aminabdiii2006@gmail.com" aria-label="Email">
-                  <EmailOutlined fontSize="inherit" />
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </section>
+    <div className="shell page-content grid items-center gap-8 md:grid-cols-2 lg:gap-20">
+      <div className="space-y-6">
+        <h1 className="page-title">{fa ? "سلام، من امین هستم." : "Hi, I’m Amin."}</h1>
+        <p className="max-w-prose leading-8 text-[var(--muted)]">
+          {fa
+            ? "من توسعه‌دهندهٔ فول‌استک هستم. این فروشگاه بخشی از نمونه‌کارهای من در طراحی و پیاده‌سازی تجربهٔ خرید آنلاین است."
+            : "I’m a full-stack developer. I built this storefront as part of my portfolio to explore how design choices shape an online shopping experience."}
+        </p>
+        <p className="max-w-prose leading-8 text-[var(--muted)]">
+          {fa
+            ? "از نحوهٔ نمایش قیمت‌ها تا انتخاب گزینه‌های محصول در موبایل، به جزئیات طراحی و پیاده‌سازی اهمیت می‌دهم. رابط فروشگاه را با Next.js و Tailwind CSS و سرویس‌های سمت سرور را با NestJS و PostgreSQL ساخته‌ام."
+            : "I care about the details, from how prices are displayed to how you select product options on a phone. I built the storefront with Next.js and Tailwind CSS, and the API with NestJS and PostgreSQL."}
+        </p>
+        <Link className="action" href={catalogPath(locale)}>
+          {fa ? "مشاهدهٔ محصولات" : "Browse products"}
+        </Link>
       </div>
-      <ParticlesComponent />
-    </>
+      <div className="relative aspect-square overflow-hidden rounded-3xl">
+        <Image src="/campaigns/camera.webp" alt="" fill unoptimized className="object-cover object-right" />
+      </div>
+    </div>
   );
 }
-
-export default AboutUs;

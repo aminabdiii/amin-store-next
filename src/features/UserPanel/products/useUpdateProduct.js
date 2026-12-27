@@ -9,11 +9,8 @@ export function useUpdateProduct() {
     mutationFn: updateProductApi,
 
     onSuccess() {
-      toast.success("update has been successfully");
+      toast.success("Product updated.");
       queryClient.invalidateQueries();
-    },
-    onError(error) {
-      toast.error(error.message);
     },
   });
 

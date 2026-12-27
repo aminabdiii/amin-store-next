@@ -8,9 +8,11 @@ export const metadata: Metadata = { title: "سوابق خرید", robots: { inde
 
 export default function PersianPurchasesPage() {
   return (
-    <div className="mx-auto max-w-7xl px-3 py-5 md:px-8">
+    <div className="shell page-content">
       <Suspense fallback={<PageLoader locale="fa" />}>
-        <AuthGate locale="fa"><Purchases locale="fa" /></AuthGate>
+        <AuthGate locale="fa">
+          <Purchases locale="fa" />
+        </AuthGate>
       </Suspense>
     </div>
   );

@@ -1,20 +1,26 @@
-import { CircularProgress } from "@mui/material";
+import Spinner from "@/ui/Spinner";
 import { HiChevronDown } from "react-icons/hi2";
+import { useInView } from "react-intersection-observer";
+import useInfiniteScroll from "../hooks/useInfiniteScroll";
+import QueryError from "./QueryError";
 
-function LoadMoreButton({ fetchNextPage, isFetchingNextPage, locale = "en" }) {
+export default function LoadMoreButton({ query, automatic = true, locale = "en" }) {
+  const { ref, inView } = useInView({ skip: !automatic });
+  const { hasNextPage, fetchNextPage, isFetching, error, isFetchNextPageError, refetch } = query;
+  useInfiniteScroll({ fetchNextPage, inView: automatic && inView && hasNextPage && !isFetching && !error });
+  if (error)
+    return (
+      <div className="col-span-full">
+        <QueryError onRetry={isFetchNextPageError ? fetchNextPage : refetch} locale={locale} />
+      </div>
+    );
+  if (!hasNextPage) return null;
   return (
-    <button
-      onClick={() => fetchNextPage()}
-      className="flex items-center gap-1 rounded-full bg-violet-500 px-3 py-1 text-lg font-semibold capitalize text-white transition-all hover:opacity-90"
-    >
-      <span>{locale === "fa" ? "نمایش بیشتر" : "load more"}</span>
-      {isFetchingNextPage ? (
-        <CircularProgress size={18} color="inherit" />
-      ) : (
-        <HiChevronDown />
-      )}
-    </button>
+    <div ref={ref} className="col-span-full flex w-full justify-center">
+      <button onClick={() => fetchNextPage()} className="action secondary" disabled={isFetching}>
+        <span>{locale === "fa" ? "نمایش بیشتر" : "Load more"}</span>
+        {isFetching ? <Spinner /> : <HiChevronDown />}
+      </button>
+    </div>
   );
 }
-
-export default LoadMoreButton;

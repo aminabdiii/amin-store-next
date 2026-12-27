@@ -3,7 +3,7 @@ import InputsContainer from "./InputsContainer";
 import InputBox from "./InputBox";
 import { toast } from "react-toastify";
 import { useUpdateUserPassword } from "./useUpdateUserPassword";
-import { CircularProgress } from "@mui/material";
+import Spinner from "@/ui/Spinner";
 import HeadLine from "./HeadLine";
 
 function ChangePassword() {
@@ -13,11 +13,7 @@ function ChangePassword() {
   function handleChangePassword({ currentPassword, password }) {
     updatePassword({ currentPassword, password }, { onSuccess: () => reset() });
   }
-  function handleChangePasswordError({
-    currentPassword,
-    password,
-    confirmPassword,
-  }) {
+  function handleChangePasswordError({ currentPassword, password, confirmPassword }) {
     if (currentPassword) toast.error(currentPassword.message);
     if (password) toast.error(password.message);
     if (confirmPassword) toast.error(confirmPassword.message);
@@ -26,8 +22,8 @@ function ChangePassword() {
   const password = useWatch({ control, name: "password" });
 
   return (
-    <div className="space-y-6 rounded-2xl bg-white p-[18px]">
-      <HeadLine>Change Password</HeadLine>
+    <div className="max-w-3xl space-y-5 pt-4">
+      <HeadLine>Change password</HeadLine>
       <form
         onSubmit={handleSubmit(handleChangePassword, handleChangePasswordError)}
         className="flex flex-col gap-6"
@@ -43,7 +39,7 @@ function ChangePassword() {
           />
           <InputBox
             type="password"
-            title="Password"
+            title="New password"
             id="Password"
             register={{
               ...register("password", {
@@ -66,24 +62,14 @@ function ChangePassword() {
             register={{
               ...register("confirmPassword", {
                 required: "confirm password field is required",
-                validate: (value) =>
-                  value === password ||
-                  "Password & confirm password must be the same",
+                validate: (value) => value === password || "Password & confirm password must be the same",
               }),
             }}
           />
         </InputsContainer>
         <div className="text-center xs:text-start">
-          <button
-            type="submit"
-            disabled={isUpdatingUserPassword}
-            className="w-24 rounded-xl bg-violet-500 p-3 text-center font-medium uppercase text-white"
-          >
-            {isUpdatingUserPassword ? (
-              <CircularProgress size={16} color="inherit" />
-            ) : (
-              "submit"
-            )}
+          <button type="submit" disabled={isUpdatingUserPassword} className="action">
+            {isUpdatingUserPassword ? <Spinner /> : "Update password"}
           </button>
         </div>
       </form>

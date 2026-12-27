@@ -1,6 +1,6 @@
-import { request, allPages, detail } from "./apiClient";
-export function getArticles() {
-  return allPages("/articles", { auth: false });
+import { request, detail } from "./apiClient";
+export function getArticles({ pageParam, signal }) {
+  return request("/articles", { auth: false, query: { page: pageParam, limit: 8 }, signal });
 }
 export function getDetailsArticle({ id }) {
   return detail(`/articles/${id}`);

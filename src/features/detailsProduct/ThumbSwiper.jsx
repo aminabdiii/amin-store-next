@@ -1,100 +1,53 @@
 "use client";
-
 import { useState } from "react";
-import { FreeMode, Keyboard, Navigation, Thumbs } from "swiper/modules";
+import { Keyboard } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
-import Offer from "../../ui/Offer";
 import ProductImage from "../../ui/ProductImage";
-
-// Import Swiper styles
 import "swiper/css";
-import "swiper/css/free-mode";
-import "swiper/css/navigation";
-import "swiper/css/thumbs";
 
-function ThumbSwiper({ product, locale }) {
-  const [thumbsSwiper, setThumbsSwiper] = useState(null);
-  const { discount, images = [], title, isAvailable } = product;
-  const image = images?.[0]?.url;
-  const otherImages = (images ?? []).slice(1).map((item) => item?.url);
-
+export default function ThumbSwiper({ product, locale }) {
+  const [swiper, setSwiper] = useState(null);
+  const [active, setActive] = useState(0);
+  const { images, title } = product;
+  if (!images?.length) return <ProductImage className="product-shot w-full" alt={title} />;
   return (
-    <div
-      className={`relative flex w-full max-w-md flex-grow flex-col gap-y-3 rounded-sm p-3 shadow md:max-w-sm 850:max-w-md`}
-    >
+    <div className="grid min-w-0 gap-4">
       <Swiper
-        loop={otherImages.length > 0}
-        spaceBetween={10}
-        thumbs={{
-          swiper: thumbsSwiper && !thumbsSwiper.destroyed ? thumbsSwiper : null,
-        }}
-        modules={[FreeMode, Thumbs, Keyboard]}
-        keyboard={true}
-        className="mySwiper2 w-full cursor-grab active:cursor-grabbing"
+        className="w-full"
+        spaceBetween={12}
+        modules={[Keyboard]}
+        keyboard
+        enabled={images.length > 1}
+        onSwiper={setSwiper}
+        onSlideChange={(s) => setActive(s.activeIndex)}
       >
-        <SwiperSlide className="main-swiper !flex !justify-center">
-          <ProductImage
-            className="w-full"
-            src={image}
-            alt={`${title}-general`}
-            loading="eager"
-          />
-        </SwiperSlide>
-        {otherImages?.length > 0 &&
-          otherImages?.map((image, index) => (
-            <SwiperSlide
-              key={`${image}-${index}`}
-              className="main-swiper !flex !justify-center"
-            >
-              <ProductImage
-                className="w-full"
-                src={image}
-                alt={`${title.split(" ").join("")}-${index + 1}`}
-              />
-            </SwiperSlide>
-          ))}
-      </Swiper>
-      {otherImages?.length > 0 && (
-        <Swiper
-          onSwiper={setThumbsSwiper}
-          loop={otherImages.length >= 4}
-          spaceBetween={10}
-          slidesPerView={4}
-          freeMode={true}
-          watchSlidesProgress={true}
-          modules={[FreeMode, Navigation, Thumbs]}
-          className="mySwiper w-full"
-        >
-          <SwiperSlide className="!flex cursor-pointer !justify-center">
+        {images.map(({ url }, i) => (
+          <SwiperSlide key={i}>
             <ProductImage
-              className="w-full"
-              src={image}
-              alt={`${title}-thumbnail`}
+              className="product-shot w-full"
+              src={url}
+              alt={title}
+              loading={i ? "lazy" : "eager"}
             />
           </SwiperSlide>
-
-          {otherImages?.map((image, index) => (
-            <SwiperSlide
-              className="!flex cursor-pointer !justify-center"
-              key={`${image}-${index}`}
+        ))}
+      </Swiper>
+      {images.length > 1 && (
+        <div className="flex flex-wrap gap-3">
+          {images.map(({ url }, i) => (
+            <button
+              type="button"
+              key={i}
+              className="w-16 rounded-2xl border-2 border-transparent aria-current:border-current sm:w-20"
+              aria-label={(locale === "fa" ? "تصویر " : "Image ") + (i + 1).toLocaleString(locale)}
+              aria-current={i === active ? "true" : undefined}
+              onClick={() => swiper?.slideTo(i)}
             >
-              <ProductImage
-                className="w-full"
-                src={image}
-                alt={`${title.split(" ").join("")}-${index + 1}`}
-              />
-            </SwiperSlide>
+              <ProductImage className="product-shot w-full" src={url} />
+            </button>
           ))}
-        </Swiper>
-      )}
-      {discount > 0 && isAvailable && <Offer discount={discount} locale={locale} />}
-      {!isAvailable && (
-        <span className="absolute left-2 top-2 z-20 rounded-xl bg-gray-600 px-2 py-0.5 text-white">
-          {locale === "fa" ? "ناموجود" : "Out of stock"}
-        </span>
+        </div>
       )}
     </div>
   );
 }
-
-export default ThumbSwiper;

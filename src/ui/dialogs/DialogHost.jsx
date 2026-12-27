@@ -2,14 +2,10 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import AppDialog from "./AppDialog";
 import { dialogStore } from "./dialogService";
 
-export default function DialogHost() {
-  const request = useSyncExternalStore(
-    dialogStore.subscribe,
-    dialogStore.getSnapshot,
-    () => null,
-  );
+export default function DialogHost({ locale }) {
+  const request = useSyncExternalStore(dialogStore.subscribe, dialogStore.getSnapshot, () => null);
   const [closing, setClosing] = useState(false);
-  // Let MUI restore focus before mounting the next queued request.
+  // Let the dialog restore focus before mounting the next queued request.
   const finish = (confirmed) => {
     if (closing) return;
     setClosing(true);
@@ -20,7 +16,7 @@ export default function DialogHost() {
   return (
     <AppDialog
       {...request.options}
-      open
+      locale={locale}
       onConfirm={() => finish(true)}
       onClose={() => finish(false)}
     />

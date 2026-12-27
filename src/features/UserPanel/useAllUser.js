@@ -1,16 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { getAllUsers } from "../../services/userApi";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { nextPage } from "../../services/apiClient";
+import { getUsers } from "../../services/userApi";
 
 export function useAllUser() {
-  const {
-    data: allUsers,
-    error,
-    refetch,
-    isLoading,
-  } = useQuery({
+  return useInfiniteQuery({
     queryKey: ["allUser"],
-    queryFn: getAllUsers,
+    queryFn: getUsers,
+    initialPageParam: 1,
+    getNextPageParam: nextPage,
   });
-
-  return { allUsers, isLoading, error, refetch };
 }
