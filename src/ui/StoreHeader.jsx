@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import NavigationDrawer from "./NavigationDrawer";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HiBars2, HiMagnifyingGlass, HiOutlineShoppingBag, HiOutlineUser, HiXMark } from "react-icons/hi2";
+import { HiMagnifyingGlass, HiOutlineShoppingBag, HiOutlineUser } from "react-icons/hi2";
 import { useGetUser } from "../hooks/useGetUser";
 import { useGetUserCartItems } from "../features/cart/useGetUserCartItems";
-import { authPath, cartPath, catalogPath, favoritesPath, purchasesPath } from "@/routing/paths";
+import { authPath, panelPath, cartPath, catalogPath, favoritesPath, purchasesPath } from "@/routing/paths";
 import { catalogCopy } from "@/features/products/catalog-copy";
 import { storeCopy } from "./store-copy";
 import Logo from "./Logo";
@@ -21,31 +21,26 @@ export default function StoreHeader({ locale }) {
   const catalog = catalogPath(locale);
   const onCatalog = pathname === catalog || pathname.startsWith(catalog + "/category/");
   const copy = storeCopy[locale];
-  const accountHref = user ? "/userPanel" : authPath("/login", null, locale);
-  const menu = useRef(null);
-  const [open, setOpen] = useState(false);
-
-  function closeMenu() {
-    menu.current.close();
-    setOpen(false);
-  }
-
+  const accountHref = user ? panelPath("", locale) : authPath("/login", null, locale);
   return (
     <header className="store-header">
       <div className="shell header-inner">
-        <button
-          type="button"
-          className="icon-btn menu-trigger"
-          aria-label={copy.menu}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={() => {
-            menu.current.showModal();
-            setOpen(true);
-          }}
-        >
-          <HiBars2 />
-        </button>
+        <NavigationDrawer label={copy.menu} locale={locale}>
+          <Navbar locale={locale} mobile />
+          {user && (
+            <div className="mb-5 grid border-y py-2 font-medium">
+              <Link className="py-3" href={favoritesPath(locale)}>
+                {locale === "fa" ? "علاقه‌مندی‌ها" : "Favorites"}
+              </Link>
+              <Link className="py-3" href={purchasesPath(locale)}>
+                {locale === "fa" ? "سوابق خرید" : "Purchase history"}
+              </Link>
+            </div>
+          )}
+          <Link className="action w-full" href={accountHref}>
+            <HiOutlineUser /> {user?.username || copy.login}
+          </Link>
+        </NavigationDrawer>
         <Logo locale={locale} />
         <Navbar locale={locale} />
         <div className="header-actions">
@@ -91,38 +86,6 @@ export default function StoreHeader({ locale }) {
           </Link>
         </div>
       </div>
-      <dialog
-        ref={menu}
-        className="store-drawer"
-        aria-label={copy.menu}
-        onClose={() => setOpen(false)}
-        onClick={(event) => {
-          if (event.target === menu.current || event.target.closest("a")) closeMenu();
-        }}
-      >
-        <div className="min-h-full p-5">
-          <div className="flex items-center justify-between border-b pb-5">
-            <Logo locale={locale} />
-            <button type="button" className="icon-btn" aria-label={copy.closeMenu} onClick={closeMenu}>
-              <HiXMark />
-            </button>
-          </div>
-          {open && <Navbar locale={locale} mobile />}
-          {user && (
-            <div className="mb-5 grid border-y py-2 font-medium">
-              <Link className="py-3" href={favoritesPath(locale)}>
-                {locale === "fa" ? "علاقه‌مندی‌ها" : "Favorites"}
-              </Link>
-              <Link className="py-3" href={purchasesPath(locale)}>
-                {locale === "fa" ? "سوابق خرید" : "Purchase history"}
-              </Link>
-            </div>
-          )}
-          <Link className="action w-full" href={accountHref}>
-            <HiOutlineUser /> {user?.username || copy.login}
-          </Link>
-        </div>
-      </dialog>
     </header>
   );
 }

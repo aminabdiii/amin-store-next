@@ -12,7 +12,7 @@ function image(name) {
 }
 const categories = ["Audio", "Watches", "Cameras", "Speakers", "Gaming", "Keyboards"].map((title, index) => {
   const slug = title.toLowerCase();
-  return { id: index + 1, title, slug, image: image(slug) };
+  return { id: index + 1, title, titleFa: index === 0 ? "لوازم صوتی" : null, slug, image: image(slug) };
 });
 const category = categories[0];
 const product = {
@@ -299,9 +299,23 @@ createServer(async (req, res) => {
   if (path === "/auth/password") return error(401, "INVALID_PASSWORD");
   if (path === "/users/me") return json(200, user);
   if (method === "GET" && path === "/admin/products") return page(products);
+  if (method === "GET" && path === "/admin/products/1") return json(200, product);
+  if (method === "GET" && path === "/admin/categories") return page(categories);
+  if (method === "PATCH" && path === "/admin/categories/3") {
+    const patch = await body();
+    if (Object.keys(patch).length !== 1 || !("titleFa" in patch)) return error(400, "INVALID_CATEGORY");
+    Object.assign(categories[2], patch);
+    return json(200, categories[2]);
+  }
+  if (method === "GET" && path === "/admin/articles") return page(articles);
   if (method === "GET" && path === "/admin/orders") return page([...orders.values()].flat());
   if (method === "GET" && path === "/admin/reviews") return page([]);
-  if (path === "/admin/users") return page([...users.values()]);
+  if (path === "/admin/users")
+    return page(
+      [...users.values()].filter(
+        (row) => url.searchParams.get("excludeSelf") !== "true" || row.id !== user.id,
+      ),
+    );
   if (path === "/admin/articles/2" && method === "PATCH") {
     Object.assign(articles[0], await body());
     return json(200, articles[0]);

@@ -18,7 +18,8 @@ export function catalogAlternates(category?: string) {
   return { en: catalogPath("en", category), fa: catalogPath("fa", category) };
 }
 
-export const panelPath = (page = "accountDetails") => `/userPanel/${page}`;
+export const panelPath = (page = "accountDetails", locale: Locale = "en") =>
+  localized(page ? `/userPanel/${page}` : "/userPanel", locale);
 export const cartPath = (locale: Locale) => localized("/cart", locale);
 export const favoritesPath = (locale: Locale) => localized(panelPath("favoriteList"), locale);
 export const purchasesPath = (locale: Locale) => localized(panelPath("purchases"), locale);
@@ -52,10 +53,7 @@ export function languagePath(pathname: string, search: string, target: Locale): 
     const destination = languagePath(safe.pathname, safe.searchParams.toString(), target);
     return authPath(page, destination, target);
   }
-  if (
-    /^\/(products|articles)(\/|$)/.test(page) ||
-    ["/home", "/cart", "/about-us", panelPath("purchases"), panelPath("favoriteList")].includes(page)
-  ) {
+  if (/^\/(products|articles|userPanel)(\/|$)/.test(page) || ["/home", "/cart", "/about-us"].includes(page)) {
     return localized(page, target) + (search ? "?" + search : "");
   }
   return homePath(target);

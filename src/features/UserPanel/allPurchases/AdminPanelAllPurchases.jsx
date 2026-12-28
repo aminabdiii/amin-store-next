@@ -1,43 +1,65 @@
 "use client";
-
-import Empty from "../../../ui/Empty";
-import QueryError from "../../../ui/QueryError";
-import PageLoader from "../../../ui/PageLoader";
-import UserPanelContainer from "../UserPanelContainer";
-import { useAllPurchases } from "./useAllPurchases";
+import ActionsMenu from "../ActionsMenu";
+import { FiArrowRightCircle, FiXCircle } from "react-icons/fi";
+import { updateOrderStatus } from "@/services/purchasesApi";
+import { nextOrderStatuses } from "@/utils/orderStatus";
+import { usePanel } from "../usePanel";
+import { useRowAction } from "../RowAction";
+import AdminList from "../AdminList";
 import Order from "../purchases/Order";
-import { useDeliveryPurchase } from "./useDeliveryPurchase";
-import LoadMoreButton from "../../../ui/LoadMoreButton";
 
-function AdminPanelAllPurchases() {
-  const query = useAllPurchases();
-  const { error, refetch, isLoading, data } = query;
-  const { deliveryPurchase } = useDeliveryPurchase();
-
-  if (error && !data) return <QueryError onRetry={refetch} />;
-
-  if (isLoading) return <PageLoader />;
-
+function AdminOrder({ order }) {
+  const { t, number } = usePanel();
+  const { id, status } = order;
+  const { pending, run, feedback } = useRowAction(
+    "orders",
+    id,
+    (next) => updateOrderStatus({ id, status: next }),
+    (next) => [
+      ["purchases"],
+      ...(next === "CANCELLED"
+        ? [
+            ["admin", "products"],
+            ["admin", "inventory"],
+            ["products"],
+            ["cart"],
+            ...order.items.map((item) => ["product-" + item.productId]),
+          ]
+        : []),
+    ],
+  );
   return (
-    <UserPanelContainer>
-      <div className="flex flex-col gap-6">
-        {data.pages
-          .flatMap((page) => page.data)
-          .map((purchaseItem) => {
-            return (
-              <Order
-                deliveryPurchase={deliveryPurchase}
-                key={purchaseItem.id}
-                purchaseItem={purchaseItem}
-                type="admin"
-              />
-            );
+    <Order purchaseItem={order} admin feedback={feedback}>
+      {nextOrderStatuses[status]?.length > 0 && (
+        <ActionsMenu
+          target={"#" + number(id)}
+          pending={pending}
+          items={nextOrderStatuses[status].map((next) => {
+            const cancel = next === "CANCELLED";
+            return {
+              label: cancel ? t.cancelOrder : t[next],
+              icon: cancel ? FiXCircle : FiArrowRightCircle,
+              danger: cancel,
+              onSelect: () =>
+                run(
+                  next,
+                  cancel ? t.cancelOrder : t.updateStatus,
+                  [t.order + " #" + number(id), t[status] + " → " + t[next], cancel ? t.cancelHint : ""].join(
+                    "\n",
+                  ),
+                  cancel,
+                ),
+            };
           })}
-        {!data.pages[0].data.length && <Empty title="No orders yet" />}
-        <LoadMoreButton query={query} />
-      </div>
-    </UserPanelContainer>
+        />
+      )}
+    </Order>
   );
 }
-
-export default AdminPanelAllPurchases;
+export default function Orders() {
+  return (
+    <AdminList resource="orders">
+      {(rows) => rows.map((order) => <AdminOrder key={order.id} order={order} />)}
+    </AdminList>
+  );
+}

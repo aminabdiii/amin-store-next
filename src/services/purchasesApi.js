@@ -4,11 +4,6 @@ export function getUserPurchases({ purchasePerPage, pageParam }) {
     query: { page: pageParam, limit: purchasePerPage },
   });
 }
-export function getAllPurchases({ pageParam, numPurchasePerPage }) {
-  return request("/admin/orders", {
-    query: { page: pageParam, limit: numPurchasePerPage },
-  });
-}
 export function insertUserPurchases({ idempotencyKey }) {
   return request("/orders", {
     method: "POST",
@@ -16,7 +11,7 @@ export function insertUserPurchases({ idempotencyKey }) {
     headers: { "Idempotency-Key": idempotencyKey },
   });
 }
-export function deliveredPurchaseApi({ id, status }) {
+export function updateOrderStatus({ id, status }) {
   return request(`/admin/orders/${id}/status`, {
     method: "PATCH",
     body: { status },

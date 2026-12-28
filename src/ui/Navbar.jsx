@@ -1,3 +1,4 @@
+import { categoryTitle } from "@/lib/category-title";
 import { Suspense } from "react";
 import { useDisclosure } from "@/hooks/useDisclosure";
 import Link from "next/link";
@@ -27,9 +28,13 @@ function Categories({ locale }) {
             </p>
           ) : (
             <>
-              {categories.map(({ id, slug, title }) => (
-                <Link key={id} href={catalogPath(locale, slug)} onClick={() => setExpanded(false)}>
-                  <bdi>{title}</bdi>
+              {categories.map((category) => (
+                <Link
+                  key={category.id}
+                  href={catalogPath(locale, category.slug)}
+                  onClick={() => setExpanded(false)}
+                >
+                  <bdi>{categoryTitle(category, locale)}</bdi>
                   <HiChevronRight className="rtl:rotate-180" />
                 </Link>
               ))}

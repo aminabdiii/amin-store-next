@@ -1,124 +1,99 @@
-import { productPath } from "../../../routing/paths";
-import { FiCheckCircle, FiClock } from "react-icons/fi";
+import RowDetails from "../RowDetails";
+import { productPath } from "@/routing/paths";
 import Link from "next/link";
-import { useState } from "react";
-import { formatMoney } from "../../../utils/money";
-import { nextOrderStatuses } from "../../../utils/orderStatus";
-import { showDialog } from "../../../ui/dialogs/dialogService";
-import ProductImage from "../../../ui/ProductImage";
-import { catalogMoney } from "../../products/catalog-copy";
+import { formatMoney, lineAmount } from "@/utils/money";
+import ProductImage from "@/ui/ProductImage";
+import { usePanel } from "../usePanel";
 
-const persianStatus = {
-  PLACED: "ثبت‌شده",
-  PROCESSING: "در حال پردازش",
-  SHIPPED: "ارسال‌شده",
-  DELIVERED: "تحویل‌شده",
-  CANCELLED: "لغوشده",
-};
-const persianDate = new Intl.DateTimeFormat("fa", { dateStyle: "medium", timeZone: "UTC" });
-
-function Order({ purchaseItem, type = "user", deliveryPurchase, locale = "en" }) {
-  const { status, items, total, deliveryDate, createdAt, id, currency, paymentStatus } = purchaseItem;
-  const persian = locale === "fa";
-  const date = (value) => (persian ? persianDate.format(new Date(value)) : value.slice(0, 10));
-  const [pending, setPending] = useState(false);
-  async function changeStatus(nextStatus) {
-    const result = await showDialog({
-      title: `Change order status to ${nextStatus.toLowerCase()}?`,
-      status: "question",
-      confirmation: true,
-      confirmLabel: "Update status",
-    });
-    if (!result) return;
-    setPending(true);
-    deliveryPurchase({ id, status: nextStatus }, { onSettled: () => setPending(false) });
-  }
-  return (
-    <section className="flex w-full flex-col rounded-2xl border bg-white">
-      <div className="flex flex-col gap-5 border-b p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div
-            className={`flex items-center gap-1 ${status === "DELIVERED" ? "text-green-500" : "text-yellow-600"}`}
-          >
-            {status === "DELIVERED" ? <FiCheckCircle /> : <FiClock />}
-            <h4 className="font-semibold capitalize">
-              {persian ? (persianStatus[status] ?? status) : status.toLowerCase()}
-            </h4>
-          </div>
-          {type === "admin" && (
-            <div className="flex gap-2">
-              {nextOrderStatuses[status]?.map((nextStatus) => (
-                <button
-                  key={nextStatus}
-                  disabled={pending}
-                  onClick={() => changeStatus(nextStatus)}
-                  className="action secondary capitalize"
-                >
-                  {nextStatus.toLowerCase()}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="space-y-3 text-sm text-[var(--muted)]">
-          <p>
-            {persian ? "تاریخ تحویل:" : "Delivery date:"}{" "}
-            <strong className="text-black">
-              {deliveryDate ? date(deliveryDate) : persian ? "مشخص نیست" : "Not available"}
-            </strong>
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <p>
-              {persian ? "مبلغ کل:" : "Total price:"}{" "}
-              <strong className="text-black">
-                {persian ? catalogMoney(total, locale) : `${formatMoney(total)} ${currency}`}
+export default function Order({ purchaseItem, admin = false, children, feedback }) {
+  const { status, items, total, deliveryDate, createdAt, id, currency, paymentStatus, userId } = purchaseItem;
+  const { t, locale, number, date, money } = usePanel();
+  const badge = { DELIVERED: "good", CANCELLED: "bad", PLACED: "wait" };
+  const detail = (
+    <div className="mt-3 space-y-3">
+      {admin && userId && (
+        <p>
+          {t.buyer} <bdi>{userId}</bdi>
+        </p>
+      )}
+      <p>
+        {t.delivery} · {date(deliveryDate)} · {t[paymentStatus] || t.unknown}
+      </p>
+      {items.map((item) => {
+        const content = (
+          <>
+            <ProductImage className="product-shot w-12" src={item.imageUrl} />
+            <span>
+              <strong>
+                <bdi>{item.title}</bdi> × {number(item.quantity)}
               </strong>
-            </p>
-            <p>
-              {persian ? "تاریخ ثبت:" : "Registered:"} {date(createdAt)}
-            </p>
-            <p>
-              {persian ? "شمارهٔ سفارش:" : "Order:"} {persian ? Number(id).toLocaleString(locale) : id}
-            </p>
+              {Object.entries(item.options ?? {}).map(([name, value]) => (
+                <small key={name}>
+                  <bdi>{name}</bdi> · <bdi>{value}</bdi>
+                </small>
+              ))}
+            </span>
+          </>
+        );
+        return (
+          <div key={item.id} className="row-actions justify-between border-t pt-3">
+            {item.productId ? (
+              <Link className="person" href={productPath(item.productId, locale)}>
+                {content}
+              </Link>
+            ) : (
+              <div className="person">{content}</div>
+            )}
+            {item.netUnitPrice != null && (
+              <div className="muted">
+                {t.unit} · {money(item.netUnitPrice)}
+                <br />
+                {t.subtotal} · {money(lineAmount(item.netUnitPrice, item.quantity))}
+              </div>
+            )}
           </div>
-          <p>
-            {paymentStatus === "LEGACY_UNKNOWN"
-              ? persian
-                ? "وضعیت پرداخت سفارش قبلی مشخص نیست."
-                : "Historical payment status unavailable"
-              : persian
-                ? "مبلغی دریافت نشده است."
-                : "Payment not collected"}
+        );
+      })}
+    </div>
+  );
+  return (
+    <section className={admin ? "border-t p-3 sm:px-5 sm:py-4" : "surface p-4"}>
+      <div className="flex items-start justify-between gap-1">
+        <div className="space-y-2">
+          <div className="row-actions">
+            <h2>
+              {admin ? (
+                <>
+                  <span className="sr-only sm:not-sr-only">{t.order} </span>#{number(id)}
+                </>
+              ) : (
+                <>
+                  {t.order}: {number(id)}
+                </>
+              )}
+            </h2>
+            <span className={"badge " + (badge[status] ?? "")}>{t[status]}</span>
+          </div>
+          <p className="muted">
+            {date(createdAt)} ·{" "}
+            <strong>{locale === "fa" ? money(total) : formatMoney(total) + " " + currency}</strong>
           </p>
         </div>
+        {admin && (
+          <div className="order-tools">
+            <RowDetails compact target={t.order + " #" + number(id)}>
+              <div className="row-actions justify-between">
+                <span className={"badge " + (badge[status] ?? "")}>{t[status]}</span>
+                <strong>{money(total)}</strong>
+              </div>
+              {detail}
+            </RowDetails>
+            {children}
+          </div>
+        )}
       </div>
-      <div className="flex flex-wrap gap-4 p-5">
-        {items.map((item) => {
-          const content = (
-            <>
-              <ProductImage className="product-shot w-16" src={item.imageUrl} />
-              <span>
-                <bdi>{item.title}</bdi> × <bdi>{item.quantity.toLocaleString(locale)}</bdi>
-              </span>
-            </>
-          );
-          return item.productId ? (
-            <Link
-              href={productPath(item.productId, locale)}
-              key={item.id}
-              title={item.title}
-              className="flex items-center gap-3 text-sm font-semibold"
-            >
-              {content}
-            </Link>
-          ) : (
-            <div key={item.id} title={item.title} className="flex items-center gap-3 text-sm font-semibold">
-              {content}
-            </div>
-          );
-        })}
-      </div>
+      {feedback}
+      {!admin && detail}
     </section>
   );
 }
-export default Order;

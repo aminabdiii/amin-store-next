@@ -26,12 +26,9 @@ export async function updateUserPassword({ currentPassword, password }) {
   notifySession();
   return result;
 }
-export function getUsers({ pageParam, signal }) {
-  return request("/admin/users", { query: { page: pageParam, limit: 25 }, signal });
+export function manageUser(id, body) {
+  return request(`/admin/users/${id}`, { method: "PATCH", body });
 }
-export function deleteUserApi({ userId }) {
-  return request(`/admin/users/${userId}`, {
-    method: "PATCH",
-    body: { active: false },
-  });
+export function removeAvatar() {
+  return request("/users/me/avatar", { method: "DELETE" });
 }

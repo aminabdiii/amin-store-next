@@ -1,3 +1,4 @@
+import { categoryTitle } from "@/lib/category-title";
 import { connection } from "next/server";
 import Link from "next/link";
 import { getCategories, publicData, publicList } from "@/lib/public-data";
@@ -44,10 +45,10 @@ export default async function HomePage({ locale }: { locale: Locale }) {
             buttonTextContent={fa ? "همهٔ محصولات" : "All products"}
           />
           <div className={styles.categories}>
-            {categories.map(({ title, id, image, slug }) => (
-              <Link key={id} href={catalogPath(locale, slug)}>
-                <MediaImage kind="category" src={image?.url} className="w-full" loading="eager" />
-                <bdi>{title}</bdi>
+            {categories.map((category) => (
+              <Link key={category.id} href={catalogPath(locale, category.slug)}>
+                <MediaImage kind="category" src={category.image?.url} className="w-full" loading="eager" />
+                <bdi>{categoryTitle(category, locale)}</bdi>
               </Link>
             ))}
           </div>

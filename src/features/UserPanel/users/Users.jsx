@@ -1,44 +1,133 @@
 "use client";
+import ActionsMenu from "../ActionsMenu";
+import { FiUser, FiUserCheck, FiUserX } from "react-icons/fi";
+import { useState } from "react";
+import Modal from "@/ui/dialogs/Modal";
+import MediaImage from "@/ui/MediaImage";
+import { manageUser } from "@/services/userApi";
+import { useRowAction } from "../RowAction";
+import { usePanel } from "../usePanel";
+import AdminList from "../AdminList";
 
-import QueryError from "../../../ui/QueryError";
-import PageLoader from "../../../ui/PageLoader";
-import { useAllUser } from "../useAllUser";
-import { useGetUser } from "../../../hooks/useGetUser";
-import LoadMoreButton from "../../../ui/LoadMoreButton";
-import Empty from "../../../ui/Empty";
-
-import UserBox from "./UserBox";
-import UserPanelContainer from "../UserPanelContainer";
-
-function Users() {
-  const query = useAllUser();
-  const { user: signInUser, isLoading: gettingUser } = useGetUser();
-
-  if (query.error && !query.data) return <QueryError onRetry={query.refetch} />;
-
-  if (query.isLoading || gettingUser || !signInUser) return <PageLoader />;
-
-  const users = query.data.pages.flatMap((page) => page.data).filter((user) => user.id !== signInUser.id);
-
+function AccountRow({ user }) {
+  const { t, date, locale } = usePanel();
+  const [open, setOpen] = useState(false);
+  const { id, username, fullName, createdAt, active, role, email } = user;
+  const { pending, run, feedback } = useRowAction("users", id, (body) => manageUser(id, body));
+  const status = active ? t.active : t.inactive;
+  const label = active ? t.disable : t.enable;
+  const identity = fullName + " (@" + username + ")";
+  const toggle = () =>
+    run({ active: !active }, label, [identity, active ? t.disableHint : t.enableHint].join("\n"), active);
+  const admin = role === "ADMIN";
+  const roleLabel = admin ? t.demote : t.promote;
   return (
-    <UserPanelContainer>
-      <div className="divide-y border-y">
-        {users.map((user) => {
-          return <UserBox key={user.id} user={user} />;
-        })}
-
-        {!users.length && !query.hasNextPage && (
-          <div className="col-span-4 flex w-full justify-center">
-            <Empty
-              title="No other accounts"
-              description="Currently, no users have registered except for you"
-            />
-          </div>
+    <tr>
+      <td>
+        <button className="person" onClick={() => setOpen(true)}>
+          {user.avatar?.url ? (
+            <MediaImage src={user.avatar.url} kind="avatar" className="size-10" />
+          ) : (
+            <span className="initials" aria-hidden>
+              {fullName
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((word) => word[0])
+                .join("")
+                .toUpperCase()}
+            </span>
+          )}
+          <span>
+            <strong>
+              <bdi>{fullName}</bdi>
+            </strong>
+            <small dir="ltr">@{username}</small>
+          </span>
+        </button>
+        {!open && feedback}
+      </td>
+      <td>{t[role]}</td>
+      <td>
+        <span className={"badge " + (active ? "good" : "")}>{status}</span>
+      </td>
+      <td className="muted">
+        <span className="sr-only">{t.joined} </span>
+        {date(createdAt)}
+      </td>
+      <td>
+        <ActionsMenu
+          target={identity}
+          pending={pending}
+          items={[
+            { label: t.details, icon: FiUser, onSelect: () => setOpen(true) },
+            { label, icon: active ? FiUserX : FiUserCheck, danger: active, onSelect: toggle },
+          ]}
+        />
+        {open && (
+          <Modal wide locale={locale} title={t.details} onClose={() => setOpen(false)}>
+            <dl className="detail-grid">
+              {[
+                [t.name, fullName],
+                [t.username, username],
+                [t.email, email],
+                [t.id, id],
+                [t.role, t[role]],
+                [t.status, status],
+                [t.joined, date(createdAt)],
+              ].map(([key, value]) => (
+                <div key={key}>
+                  <dt>{key}</dt>
+                  <dd>
+                    <bdi>{value}</bdi>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="row-actions mt-6 border-t pt-4">
+              <button className="btn" disabled={pending} onClick={toggle}>
+                {label}
+              </button>
+              <button
+                className="btn"
+                disabled={pending}
+                onClick={() =>
+                  run({ role: admin ? "CUSTOMER" : "ADMIN" }, roleLabel, identity + "\n" + t.roleHint, true)
+                }
+              >
+                {roleLabel}
+              </button>
+            </div>
+            {feedback}
+          </Modal>
         )}
-      </div>
-      <LoadMoreButton query={query} automatic={false} />
-    </UserPanelContainer>
+      </td>
+    </tr>
   );
 }
 
-export default Users;
+export default function Users() {
+  const { t } = usePanel();
+  return (
+    <AdminList resource="users">
+      {(rows) => (
+        <table className="panel-table">
+          <thead>
+            <tr>
+              {[t.name, t.role, t.status, t.joined, t.actions].map((label) => (
+                <th key={label} scope="col">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((user) => (
+              <AccountRow user={user} key={user.id} />
+            ))}
+          </tbody>
+        </table>
+      )}
+    </AdminList>
+  );
+}

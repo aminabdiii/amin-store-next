@@ -1,105 +1,178 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { updateInventoryApi } from "../../../services/productsApi";
+import { useState } from "react";
+import Link from "next/link";
+import { useMutation, useQuery, useQueryClient, useIsMutating } from "@tanstack/react-query";
+import { adminProduct } from "@/services/adminApi";
+import { updateInventoryApi } from "@/services/productsApi";
+import { panelPath } from "@/routing/paths";
+import Modal from "@/ui/dialogs/Modal";
+import QueryError from "@/ui/QueryError";
+import PageLoader from "@/ui/PageLoader";
+import { usePanel } from "../usePanel";
 
-export default function Inventory({ variants }) {
+function Adjustment({ variant, productId, refresh, hidden }) {
+  const { id, stock, options } = variant;
+  const { t, locale, number } = usePanel();
+  const [delta, setDelta] = useState("");
+  const [invalid, setInvalid] = useState(false);
   const client = useQueryClient();
   const update = useMutation({
+    mutationKey: ["stock", productId, id],
     mutationFn: updateInventoryApi,
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: ["admin-products"] }),
-        client.invalidateQueries({ predicate: (query) => String(query.queryKey[0]).startsWith("product") }),
-        client.invalidateQueries({ queryKey: ["cart"] }),
-      ]),
-  });
-
-  function adjust(event, variantId) {
-    event.preventDefault();
-    if (update.isPending) return;
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const delta = Number(data.get("delta"));
-    const reason = data.get("reason").trim();
-    if (!delta || reason.length < 3) {
-      const input = form.elements.namedItem(!delta ? "delta" : "reason");
-      input.setCustomValidity(
-        !delta ? "Enter a non-zero stock change." : "Enter a reason of at least three characters.",
+    onSuccess: async () => {
+      await Promise.all(
+        [
+          ["admin", "products"],
+          ["admin", "inventory"],
+          ["admin", "overview"],
+          ["products"],
+          ["cart"],
+          ["product-" + productId],
+        ].map((queryKey) => client.invalidateQueries({ queryKey })),
       );
-      input.reportValidity();
+    },
+    onError: () => refresh(),
+  });
+  async function adjust(e) {
+    e.preventDefault();
+    if (update.isPending || update.isError || client.isMutating({ mutationKey: ["stock", productId, id] }))
+      return;
+    const form = e.currentTarget;
+    const reason = form.elements.reason.value.trim();
+    if (!Number(delta) || reason.length < 3) {
+      setInvalid(true);
       return;
     }
-    update.mutate({ variantId, delta, reason }, { onSuccess: () => form.reset() });
+    update.mutate(
+      { variantId: id, delta: Number(delta), reason },
+      {
+        onSuccess: () => {
+          form.reset();
+          setDelta("");
+        },
+      },
+    );
   }
-
   return (
-    <section className="mb-6">
-      <h3 className="font-semibold">Inventory</h3>
-      <p className="mt-1 text-sm text-[var(--muted)]">
-        Enter a positive or negative change. Each adjustment is saved immediately.
-      </p>
-      <div className="mt-4 divide-y border-y">
-        {variants.map((variant) => {
-          const active = update.variables?.variantId === variant.id;
-          const options = Object.values(variant.options ?? {}).join(" / ");
-          return (
-            <form
+    <form hidden={hidden} onSubmit={adjust} aria-label={t.variant + " " + id} className="border-t">
+      <fieldset
+        disabled={update.isPending || update.isError}
+        className="stock-form min-w-0"
+        onInput={() => {
+          setInvalid(false);
+          update.reset();
+        }}
+      >
+        <div>
+          <strong>
+            <bdi>{Object.values(options).join(" / ") || t.variant}</bdi>
+          </strong>
+          <p>
+            {number(stock)} {t.inStock}
+            {delta && <bdi> → {number(stock + Number(delta))}</bdi>}
+          </p>
+          <Link className="muted underline" href={panelPath("inventory", locale) + "?variantId=" + id}>
+            {t.inventory} #{number(id)}
+          </Link>
+        </div>
+        <label>
+          {t.delta}
+          <input
+            type="number"
+            dir="ltr"
+            step="1"
+            min={Math.max(-stock, -1000000)}
+            max={1000000}
+            name="delta"
+            required
+            value={delta}
+            onChange={(e) => setDelta(e.target.value)}
+          />
+        </label>
+        <label>
+          {t.reason}
+          <input name="reason" dir="auto" required minLength={3} maxLength={500} />
+        </label>
+        <button className="btn primary">{update.isPending ? t.saving : t.apply}</button>
+      </fieldset>
+      {invalid && <p role="alert">{t.adjustInvalid}</p>}
+      {update.isSuccess && (
+        <p role="status" className="good mb-3">
+          {t.stockSaved}
+        </p>
+      )}
+      {update.isError && (
+        <div className="row-actions mb-3">
+          <p role="alert">{t.adjustError}</p>
+          <button
+            className="btn"
+            type="button"
+            onClick={async (e) => {
+              const form = e.target.form;
+              const result = await refresh();
+              if (result.isSuccess) {
+                update.reset();
+                setDelta("");
+                form.reset();
+              }
+            }}
+          >
+            {t.refreshStock}
+          </button>
+        </div>
+      )}
+    </form>
+  );
+}
+
+export default function Inventory({ id, onClose }) {
+  const { t, locale } = usePanel();
+  const [search, setSearch] = useState("");
+  const busy = useIsMutating({ mutationKey: ["stock", id] });
+  const { data, error, refetch, isLoading } = useQuery({
+    queryKey: ["admin", "products", "detail", id],
+    queryFn: ({ signal }) => adminProduct(id, signal),
+  });
+  const matches = (v) =>
+    [v.id, ...Object.values(v.options)].join(" ").toLowerCase().includes(search.trim().toLowerCase());
+  return (
+    <Modal
+      title={t.manageStock}
+      wide
+      locale={locale}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+    >
+      {error ? (
+        <QueryError locale={locale} onRetry={refetch} />
+      ) : isLoading ? (
+        <PageLoader locale={locale} />
+      ) : (
+        <>
+          <h3 className="font-semibold">
+            <bdi>{data.title}</bdi>
+          </h3>
+          <p className="muted mt-2">{t.adjustHint}</p>
+          <input
+            type="search"
+            aria-label={t.searchVariant}
+            className="control my-4"
+            placeholder={t.searchVariant}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {!data.variants.some(matches) && t.noResults}
+          {data.variants.map((variant) => (
+            <Adjustment
+              hidden={!matches(variant)}
               key={variant.id}
-              onSubmit={(event) => adjust(event, variant.id)}
-              onInput={(event) => {
-                event.target.setCustomValidity("");
-                if (active && !update.isPending) update.reset();
-              }}
-              aria-label={`Variant ${variant.id}`}
-              className="py-4"
-            >
-              <fieldset
-                disabled={update.isPending}
-                className="grid min-w-0 grid-cols-2 items-center gap-3 text-sm sm:grid-cols-[minmax(0,1fr)_6rem_1.7fr_auto]"
-              >
-                <div className="min-w-0 break-words">
-                  <p className="font-medium">
-                    <bdi>{options || `Variant ${variant.id}`}</bdi>
-                  </p>
-                  <p className="text-[var(--muted)]">{variant.stock} in stock</p>
-                </div>
-                <input
-                  required
-                  min={Math.max(-1000000, -variant.stock)}
-                  max={1000000}
-                  className="min-h-11 min-w-0 rounded-xl border px-3 text-base"
-                  name="delta"
-                  aria-label={`Stock change for variant ${variant.id}`}
-                  type="number"
-                  step="1"
-                  placeholder="± stock"
-                />
-                <input
-                  required
-                  minLength={3}
-                  maxLength={500}
-                  className="col-span-2 min-h-11 min-w-0 rounded-xl border px-3 text-base sm:col-span-1"
-                  name="reason"
-                  aria-label={`Reason for variant ${variant.id}`}
-                  placeholder="Reason"
-                />
-                <button className="action secondary col-span-2 sm:col-span-1">
-                  {active && update.isPending ? "Saving…" : "Apply"}
-                </button>
-              </fieldset>
-              {active && update.isError && (
-                <p className="mt-2 text-sm text-[var(--danger)]" role="alert">
-                  Couldn’t confirm the update. Check stock before retrying.
-                </p>
-              )}
-              {active && update.isSuccess && (
-                <p className="mt-2 text-sm" role="status">
-                  Inventory updated.
-                </p>
-              )}
-            </form>
-          );
-        })}
-      </div>
-    </section>
+              variant={variant}
+              productId={id}
+              refresh={refetch}
+            />
+          ))}
+        </>
+      )}
+    </Modal>
   );
 }

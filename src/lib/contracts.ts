@@ -11,6 +11,7 @@ export interface Media {
 export interface Category {
   id: number;
   slug: string;
+  titleFa?: string | null;
   title: string;
   image?: Media | null;
 }
@@ -27,6 +28,7 @@ export interface Product {
   isPreSale: boolean;
   isAvailable: boolean;
   saleEnabled: boolean;
+  archivedAt?: string | null;
   currency: "USD";
   category: Category;
   images: (Media & { position: number })[];
@@ -46,6 +48,8 @@ export interface User {
   id: string;
   email: string;
   username: string;
+  active: boolean;
+  createdAt: string;
   fullName: string;
   role: "ADMIN" | "CUSTOMER";
   avatar: Media | null;

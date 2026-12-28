@@ -26,11 +26,25 @@ Open the [English storefront](http://localhost:3000/home) or [Persian storefront
 ## Storefront conventions
 
 - `StoreFrame` lets the main content grow to keep the footer at the bottom of short pages. Use logical spacing, isolate mixed-language values with `bdi` and keep direction on the document. Persian uses Vazirmatn and English uses Montserrat. Light, dark and system modes share the tokens in `src/Styles/index.css`.
-- Catalog search, sort, price range and product options live in shareable URLs. Add paired routes to `src/routing/paths.ts` when both locales are available. Admin screens are in English.
+- Catalog search, sort, price range and product options live in shareable URLs. Add paired routes to `src/routing/paths.ts` when both locales are available. The admin and account areas both use paired routes.
 - Articles use server-rendered pages of eight with localized dates. Authors provide the title and body in the language of publication. The editor loads when opened. NestJS sanitizes the HTML on save and removes custom inline styles. A title-only edit leaves the body and cover untouched.
 - Signed-in shoppers can save products from their detail pages. Favorites store product IDs per account in browser storage. Clearing site data removes them. There is no cross-device sync or protection from someone with access to the browser profile.
 - Checkout creates an order with payment uncollected. A timed-out confirmation may still have succeeded. Check order history before retrying. The cart waits for writes and refreshed totals, and retries of the same attempt reuse the order key. Inventory adjustments are separate submissions. Check current stock before repeating an unconfirmed adjustment.
 - Before a release, verify trusted proxy and rate-limit configuration with the API operator. The API sees the gateway as the caller by default. Keep the fixture local and use synthetic accounts only.
+
+## Admin and customer accounts
+
+Open `/userPanel` or `/fa/userPanel` after signing in. Administrators land on `overview` and can switch to `account`. Customers land on `account`. Previous links to users, allPurchases, products, comments, articles, accountDetails, purchases and favoriteList still work. New routes cover reports, inventory movements, categories, brands, store features and FAQs.
+
+Run the matching API revision with the administration endpoints documented in `docs/frontend-api-mapping.md` in the API repository. Reports use inclusive UTC calendar dates. Order value excludes cancelled orders and does not imply payment. Stock counts are independent of whether sales are enabled.
+
+Admin and account pages share the store navigation drawer on small screens. List filtering uses the catalog toolbar and filter dialog. The admin tables keep the toolbar above the results on desktop as well. Row actions open from the vertical ellipsis. Stock and order details use the eye button.
+
+List filters run on the server. Search terms for users, orders and reviews travel in POST bodies. The tab stores these terms per account in session storage. Only an opaque reference appears in navigation history, and switching sessions clears the saved terms. Opening a shared URL in another session will restore the other filters only.
+
+Categories keep one stable slug for both languages. The original `title` is the primary English label. The optional `titleFa` is used for Persian pages, including catalog metadata and product forms. Sending `null` clears the translation and omitting the field preserves it. Run the matching API migrations before editing translations. The backfill covers only the 16 known slug and title pairs with a missing translation.
+
+The product editor submits changed fields. Inventory adjustments are separate signed changes per variant. After an uncertain response, verify stock and movement history before submitting a fresh adjustment.
 
 ## Verification
 

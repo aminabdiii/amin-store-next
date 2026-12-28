@@ -1,8 +1,14 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { AUTH_EVENT } from "@/services/authSession";
 import AppDialog from "./AppDialog";
 import { dialogStore } from "./dialogService";
 
 export default function DialogHost({ locale }) {
+  useEffect(() => {
+    // A confirmation opened by a previous account cannot authorize the next one.
+    window.addEventListener(AUTH_EVENT, dialogStore.cancelAll);
+    return () => window.removeEventListener(AUTH_EVENT, dialogStore.cancelAll);
+  }, []);
   const request = useSyncExternalStore(dialogStore.subscribe, dialogStore.getSnapshot, () => null);
   const [closing, setClosing] = useState(false);
   // Let the dialog restore focus before mounting the next queued request.

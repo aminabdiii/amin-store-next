@@ -1,92 +1,206 @@
-import { useUploadAvatar } from "./useUploadAvatar";
+"use client";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "react-toastify";
-import { useUpdateUser } from "./useUpdateUser";
-import Spinner from "@/ui/Spinner";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { useGetUser } from "@/hooks/useGetUser";
+import { uploadAvatar, removeAvatar, updateUser, updateUserPassword } from "@/services/userApi";
+import Modal from "@/ui/dialogs/Modal";
+import { showDialog } from "@/ui/dialogs/dialogService";
+import MediaImage from "@/ui/MediaImage";
+import { useDraft } from "../useDraft";
+import { usePanel } from "../usePanel";
+import FormField from "../FormField";
+import ImageField from "../ImageField";
 
-import InputBox from "./InputBox";
-import InputsContainer from "./InputsContainer";
-import ChangePassword from "./ChangePassword";
-import HeadLine from "./HeadLine";
-import UploadImageSection from "./UploadImageSection";
-import UserPanelContainer from "../UserPanelContainer";
-
-function AccountDetails({ user, cartItemsLength }) {
-  const queryClient = useQueryClient();
-  const { avatarUploader, isUploading } = useUploadAvatar();
-  const { updateUser, isUpdatingUser } = useUpdateUser();
-  const { register, handleSubmit } = useForm();
-
-  const { email, fullName: userFullName, username: userName, avatar: currentAvatar } = user;
-  const avatarUrlPath = currentAvatar?.url;
-  const createdAt = new Date(user.createdAt).toLocaleDateString();
-  async function handleUpdateUser({ avatar, fullName }) {
+function ProfileForm({ user, mode, onClose }) {
+  const { t, locale, message } = usePanel();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isDirty, isSubmitting },
+  } = useForm({ defaultValues: { fullName: user.fullName } });
+  const close = useDraft(isDirty, isSubmitting, onClose);
+  const [failure, setFailure] = useState("");
+  const client = useQueryClient();
+  async function submit(data) {
+    setFailure("");
     try {
-      if (avatar?.[0]) await avatarUploader({ file: avatar[0] });
-      await updateUser({ fullName });
-    } catch {
-      /* Mutation hooks display request errors. */
-    } finally {
-      queryClient.invalidateQueries({ queryKey: ["user"] });
-      queryClient.invalidateQueries({
-        predicate: (query) => String(query.queryKey[0]).startsWith("comments"),
-      });
+      if (mode === "security") {
+        await updateUserPassword(data);
+        // Session invalidation lets AuthGate preserve the localized return path.
+        return;
+      }
+      if (mode === "avatar") await uploadAvatar({ file: data.image[0] });
+      else await updateUser({ fullName: data.fullName.trim() });
+      await client.invalidateQueries({ queryKey: ["user"] });
+      await client.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("comments-") });
+      toast.success(t.saved);
+      onClose();
+    } catch (error) {
+      setFailure(message(error));
     }
   }
-  function handleUpdateUserError(errors) {
-    toast.error(errors["fullName"].message);
-  }
-
   return (
-    <UserPanelContainer>
-      <div className="space-y-3">
-        <h1 className="page-title">Welcome, {userFullName}</h1>
-        <p className="text-sm text-[var(--muted)]">
-          Member since {createdAt} · {cartItemsLength} {cartItemsLength === 1 ? "item" : "items"} in cart
-        </p>
-      </div>
-      <form onSubmit={handleSubmit(handleUpdateUser, handleUpdateUserError)} className="max-w-3xl space-y-5">
-        <HeadLine>Profile</HeadLine>
-        <UploadImageSection
-          avatarUrlPath={avatarUrlPath}
-          isUploading={isUploading}
-          register={{ ...register("avatar") }}
-        />
-
-        <InputsContainer>
-          <InputBox
-            title="Full name"
-            id="FullName"
-            defaultValue={userFullName}
-            register={{
-              ...register("fullName", {
-                required: "full name field is required",
-                maxLength: {
-                  value: 200,
-                  message: "Use at most 200 characters.",
-                },
-              }),
-            }}
-          />
-          <InputBox title="Username" id="UserName" defaultValue={userName} isDisabled={true} />
-          <InputBox
-            title="Email"
-            id="Email"
-            defaultValue={email}
-            isDisabled={true}
-            className="sm:col-span-2"
-          />
-        </InputsContainer>
-        <div className="text-center xs:text-start">
-          <button type="submit" className="action" disabled={isUploading || isUpdatingUser}>
-            {isUploading || isUpdatingUser ? <Spinner /> : "Save changes"}
+    <Modal title={t[mode]} wide locale={locale} onClose={close}>
+      <form noValidate onSubmit={handleSubmit(submit)}>
+        <fieldset className="fields min-w-0" disabled={isSubmitting}>
+          {mode === "profile" && (
+            <div className="col-span-full">
+              <FormField
+                required
+                label={t.name}
+                data-initial-focus
+                maxLength={200}
+                dir="auto"
+                registration={register("fullName", { validate: (value) => !!value.trim() || t.required })}
+                error={errors.fullName}
+              />
+            </div>
+          )}
+          {mode === "avatar" && (
+            <div className="col-span-full">
+              <ImageField register={register} required label={t.avatar} error={errors.image} />
+            </div>
+          )}
+          {mode === "security" && (
+            <>
+              <p className="col-span-full">{t.passwordHint}</p>
+              <div className="col-span-full">
+                <FormField
+                  type="password"
+                  dir="ltr"
+                  autoComplete="current-password"
+                  data-initial-focus
+                  required
+                  label={t.currentPassword}
+                  registration={register("currentPassword", { required: t.required })}
+                  error={errors.currentPassword}
+                />
+              </div>
+              <FormField
+                type="password"
+                dir="ltr"
+                autoComplete="new-password"
+                required
+                label={t.newPassword}
+                registration={register("password", {
+                  required: t.required,
+                  minLength: { value: 12, message: t.length },
+                  maxLength: { value: 128, message: t.length },
+                })}
+                error={errors.password}
+              />
+              <FormField
+                type="password"
+                dir="ltr"
+                autoComplete="new-password"
+                required
+                label={t.confirmPassword}
+                registration={register("confirmPassword", {
+                  required: t.required,
+                  validate: (v, data) => v === data.password || t.match,
+                })}
+                error={errors.confirmPassword}
+              />
+            </>
+          )}
+        </fieldset>
+        {failure && <p role="alert">{failure}</p>}
+        <div className="editor-bar mt-5">
+          <button type="button" className="btn" disabled={isSubmitting} onClick={close}>
+            {t.cancel}
+          </button>
+          <button className="btn primary" disabled={isSubmitting}>
+            {isSubmitting
+              ? t.saving
+              : mode === "avatar"
+                ? t.changePhoto
+                : mode === "security"
+                  ? t.updatePassword
+                  : t.save}
           </button>
         </div>
       </form>
-      <ChangePassword />
-    </UserPanelContainer>
+    </Modal>
   );
 }
 
-export default AccountDetails;
+export default function AccountDetails() {
+  const { user, refetch } = useGetUser();
+  const { date, t, message } = usePanel();
+  const [edit, setEdit] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function remove() {
+    if (
+      !(await showDialog({
+        title: t.removeAvatar,
+        confirmation: true,
+        status: "warning",
+        destructive: true,
+        confirmLabel: t.remove,
+      }))
+    )
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      await removeAvatar();
+      await refetch();
+      toast.success(t.saved);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!user) return null;
+  return (
+    <div className="space-y-5">
+      <h1>
+        {t.welcome} <bdi>{user.fullName}</bdi>
+      </h1>
+      <section className="surface space-y-5 p-5 sm:p-7">
+        <h2>{t.profile}</h2>
+        <div className="row-actions">
+          <MediaImage className="size-20" src={user.avatar?.url} kind="avatar" />
+          <button className="btn" disabled={busy} onClick={() => setEdit("avatar")}>
+            {t.avatar}
+          </button>
+          {user.avatar && (
+            <button className="text-button danger" disabled={busy} onClick={remove}>
+              {t.removeAvatar}
+            </button>
+          )}
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <dl className="detail-grid border-y py-5">
+          {[
+            [t.name, user.fullName],
+            [t.username, user.username],
+            [t.email, user.email],
+            [t.memberSince, date(user.createdAt)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <bdi>{value}</bdi>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <button className="btn primary" onClick={() => setEdit("profile")}>
+          {t.edit}
+        </button>
+      </section>
+      <div className="surface space-y-4 p-5 sm:p-7">
+        <p>{t.passwordHint}</p>
+        <button className="btn" onClick={() => setEdit("security")}>
+          {t.security}
+        </button>
+      </div>
+      {edit && <ProfileForm mode={edit} user={user} onClose={() => setEdit(null)} />}
+    </div>
+  );
+}

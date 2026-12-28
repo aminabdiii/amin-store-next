@@ -1,8 +1,7 @@
 "use client";
-import Select from "@/ui/Select";
-import { Suspense } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   FiBookOpen,
   FiHeart,
@@ -13,111 +12,138 @@ import {
   FiShoppingCart,
   FiUser,
   FiUsers,
+  FiGrid,
+  FiBarChart2,
+  FiLayers,
+  FiRepeat,
+  FiHelpCircle,
+  FiTag,
+  FiStar,
+  FiHome,
+  FiArrowUpRight,
 } from "react-icons/fi";
-import ContentBoundary from "../../ui/ContentBoundary";
-import Preferences from "../../ui/Preferences";
-import Logo from "../../ui/Logo";
-import PageLoader from "../../ui/PageLoader";
-import QueryError from "../../ui/QueryError";
-import { showDialog } from "../../ui/dialogs/dialogService";
-import { useGetUserRole } from "../../hooks/useGetUserRole";
-import { panelPath } from "../../routing/paths";
+import ContentBoundary from "@/ui/ContentBoundary";
+import NavigationDrawer from "@/ui/NavigationDrawer";
+import Preferences from "@/ui/Preferences";
+import Logo from "@/ui/Logo";
+import MediaImage from "@/ui/MediaImage";
+import { showDialog } from "@/ui/dialogs/dialogService";
+import { useGetUser } from "@/hooks/useGetUser";
+import { panelPath, cartPath, homePath } from "@/routing/paths";
 import { useLogout } from "./useLogout";
+import { usePanel } from "./usePanel";
+import "@/Styles/panel.css";
 
-const account = [
-  { path: "accountDetails", title: "Account details", icon: FiUser },
-  { path: "purchases", title: "Purchase history", icon: FiShoppingBag },
-  { path: "favoriteList", title: "Favorites", icon: FiHeart },
-];
-const management = [
-  { path: "users", title: "Users", icon: FiUsers },
-  { path: "products", title: "Products", icon: FiPackage },
-  { path: "articles", title: "Articles", icon: FiBookOpen },
-  { path: "allPurchases", title: "Orders", icon: FiShoppingCart },
-  { path: "comments", title: "Comments", icon: FiMessageSquare },
-];
+const personal = {
+  account: { account: FiHome, accountDetails: FiUser, purchases: FiShoppingBag, favoriteList: FiHeart },
+};
+const management = {
+  management: { overview: FiGrid, reports: FiBarChart2 },
+  sales: {
+    allPurchases: FiShoppingCart,
+    products: FiPackage,
+    categories: FiLayers,
+    inventory: FiRepeat,
+    users: FiUsers,
+    comments: FiMessageSquare,
+  },
+  content: { articles: FiBookOpen, brands: FiTag, features: FiStar, faqs: FiHelpCircle },
+};
+
+export function PanelIndex() {
+  const { user } = useGetUser();
+  const { locale } = usePanel();
+  const router = useRouter();
+  useEffect(() => {
+    if (user) router.replace(panelPath(user.role === "ADMIN" ? "overview" : "account", locale));
+  }, [router, user, locale]);
+  return null;
+}
 
 export default function UserPanel({ children }) {
-  const { userRole, isLoading, error, refetch } = useGetUserRole();
-  const { logout, isLogOuting } = useLogout();
-  const pathname = usePathname();
-  const router = useRouter();
-  if (isLoading) return <PageLoader />;
-  if (error) return <QueryError onRetry={refetch} />;
-  const admin = userRole?.role === "ADMIN";
-  const pages = admin ? [...account, ...management] : account;
-  const current = management.find((item) => panelPath(item.path) === pathname);
+  const { user } = useGetUser();
+  const { page, locale, t } = usePanel();
+  const { logout, isLogOuting } = useLogout(locale);
+  const admin = user?.role === "ADMIN";
+  const managing = admin && Object.values(management).some((group) => Object.hasOwn(group, page));
+  const groups = managing ? management : personal;
+  const section = managing ? t.management : t.account;
   async function handleLogout() {
-    const confirmed = await showDialog({
-      title: "Are you sure you want to log out?",
-      status: "warning",
-      confirmation: true,
-      confirmLabel: "Log out",
-    });
-    if (confirmed) logout();
+    if (
+      await showDialog({
+        title: t.logoutTitle,
+        status: "warning",
+        confirmation: true,
+        confirmLabel: t.logOut,
+      })
+    )
+      logout();
   }
+  if (!user || page === "userPanel") return children;
+  const navigation = (
+    <nav aria-label={section} className="panel-links">
+      {Object.entries(groups).map(([label, group]) => (
+        <div key={label}>
+          <p>{t[label]}</p>
+          {Object.entries(group).map(([key, Icon]) => (
+            <Link aria-current={page === key ? "page" : undefined} key={key} href={panelPath(key, locale)}>
+              <Icon />
+              {t[key]}
+            </Link>
+          ))}
+        </div>
+      ))}
+      {admin && (
+        <Link className="panel-switch" href={panelPath(managing ? "account" : "overview", locale)}>
+          {managing ? <FiUser /> : <FiGrid />}
+          {managing ? t.account : t.management}
+          <FiArrowUpRight className="ms-auto" />
+        </Link>
+      )}
+    </nav>
+  );
   return (
-    <Suspense fallback={<PageLoader />}>
-      <header className="store-header">
-        <div className="shell header-inner">
-          <Logo />
+    <div className="panel">
+      <header className="panel-header">
+        <div className="panel-inner">
+          <div className="flex items-center gap-1">
+            <NavigationDrawer label={managing ? t.adminMenu : t.accountMenu} locale={locale}>
+              {navigation}
+            </NavigationDrawer>
+            <Logo locale={locale} />
+          </div>
           <div className="header-actions">
-            <Preferences locale="en" />
-            <Link href="/cart" className="icon-btn" aria-label="Shopping cart">
-              <FiShoppingBag size={21} />
+            <Preferences locale={locale} />
+            <Link
+              className="icon-btn"
+              href={managing ? homePath(locale) : cartPath(locale)}
+              aria-label={managing ? t.store : t.cart}
+              title={managing ? t.store : t.cart}
+            >
+              {managing ? <FiArrowUpRight /> : <FiShoppingBag />}
             </Link>
             <button
-              type="button"
               className="icon-btn"
-              title="Logout"
-              aria-label="Logout"
+              aria-label={t.logout}
+              title={t.logout}
               disabled={isLogOuting}
               onClick={handleLogout}
             >
-              <FiLogOut size={21} />
+              <FiLogOut />
             </button>
+            <Link className="panel-identity" href={panelPath("accountDetails", locale)}>
+              <MediaImage kind="avatar" className="size-9" src={user.avatar?.url} />
+              <bdi>{user.fullName}</bdi>
+            </Link>
           </div>
         </div>
       </header>
-      <div className="shell page-content grid items-start gap-7 md:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-16">
-        <nav aria-label="Account" className="md:sticky md:top-28">
-          <Select
-            aria-label="Account page"
-            className="font-medium md:hidden"
-            value={pathname}
-            onChange={(event) => router.push(event.target.value)}
-          >
-            {pages.map(({ path, title }) => (
-              <option key={path} value={panelPath(path)}>
-                {title}
-              </option>
-            ))}
-          </Select>
-          <ul className="hidden space-y-1 md:block">
-            {pages.map(({ path, title, icon: Icon }) => (
-              <li key={path}>
-                {path === "users" && (
-                  <p className="mb-3 mt-6 border-t px-3 pt-6 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-                    Management
-                  </p>
-                )}
-                <Link
-                  href={panelPath(path)}
-                  aria-current={pathname === panelPath(path) ? "page" : undefined}
-                  className="flex items-center gap-3 rounded-xl px-3 py-3.5 text-sm font-medium hover:bg-[var(--soft)] aria-[current=page]:bg-[var(--soft)] aria-[current=page]:font-bold"
-                >
-                  <Icon size={19} />
-                  {title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="min-w-0">
-          {admin && current && <h1 className="page-title mb-7">{current.title}</h1>}
-          <ContentBoundary>{children}</ContentBoundary>
+      <div className="panel-inner panel-layout">
+        <div className="panel-nav">{navigation}</div>
+        <div className="panel-body">
+          <ContentBoundary locale={locale}>{children}</ContentBoundary>
         </div>
       </div>
-    </Suspense>
+    </div>
   );
 }

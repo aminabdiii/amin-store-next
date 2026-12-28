@@ -362,6 +362,47 @@ body:has(dialog[open]) {
 .store-drawer::backdrop {
   background: #10141c73;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .store-drawer {
+    --drawer-offset: -100%;
+    transform: translateX(var(--drawer-offset));
+    transition:
+      transform 175ms ease-in,
+      display 175ms allow-discrete,
+      overlay 175ms allow-discrete;
+  }
+  .store-drawer:dir(rtl) {
+    --drawer-offset: 100%;
+  }
+  .store-drawer[open] {
+    transform: none;
+    transition: transform 230ms cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  .store-drawer:not([open]) {
+    pointer-events: none;
+  }
+  .store-drawer::backdrop {
+    opacity: 0;
+    transition:
+      opacity 175ms ease,
+      display 175ms allow-discrete,
+      overlay 175ms allow-discrete;
+  }
+  .store-drawer[open]::backdrop {
+    opacity: 1;
+  }
+  .store-drawer:not([open])::backdrop {
+    pointer-events: none;
+  }
+  @starting-style {
+    .store-drawer[open] {
+      transform: translateX(var(--drawer-offset));
+    }
+    .store-drawer[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
 .mobile-nav {
   padding-block: 1rem 2rem;
   font-size: 1.05rem;
@@ -419,6 +460,10 @@ body:has(dialog[open]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .store-drawer,
+  .store-drawer::backdrop {
+    transition-property: none;
+  }
   *,
   *::before,
   *::after {
