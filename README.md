@@ -21,7 +21,7 @@ Open the [English storefront](http://localhost:3000/home) or [Persian storefront
 - **Freshness.** Price and availability reads use `no-store`. Articles, categories and home editorial data revalidate after five minutes. Article writes through the store invalidate the article tag and affected pages immediately. Changes made directly through NestJS become visible on time-based revalidation.
 - **Session and checkout.** Next Route Handlers expose the endpoints the browser needs. The gateway checks mutation origins, keeps credentials in HttpOnly cookies and serves private data with `no-store`. Web Locks serialize rotating sessions across tabs. NestJS remains authoritative for roles, variant selection constraints, money, inventory and idempotent checkout.
 - **Search and accessibility.** Product and article pages have server-rendered titles, canonical URLs and Open Graph metadata. Filtered URLs and account routes carry `noindex`. The app serves a sitemap, legacy redirects and HTTP 404 responses for missing details. Use the skip link and native keyboard controls for search, filters, sorting and dialogs.
-- **TypeScript.** Route modules, server data, the API gateway and session client are strict TypeScript. Existing interactive UI remains largely JSX so the layout and form behavior can carry over directly.
+- **TypeScript.** All application code in `src` uses strict TypeScript, including interactive components and forms.
 
 ## Storefront conventions
 

@@ -7,7 +7,7 @@ export default defineConfig([
   ...nextTypescript,
   globalIgnores([".next/**", "out/**", "test-results/**", "playwright-report/**", "next-env.d.ts"]),
   {
-    files: ["src/**/*.jsx", "src/ui/MediaImage.tsx"],
+    files: ["src/ui/MediaImage.tsx"],
     rules: {
       // The NestJS API serves its own media and existing UI supplies image fallbacks.
       "@next/next/no-img-element": "off",

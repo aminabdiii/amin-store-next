@@ -30,11 +30,11 @@ function parse(raw: string | null): number[] | null {
   }
 }
 
-export function useFavorites(userId: string, locale: Locale) {
+export function useFavorites(userId: string | undefined, locale: Locale) {
   const key = "amin-store.favorites." + userId;
   const snapshot = useSyncExternalStore(
     subscribe,
-    () => read(key),
+    () => (userId ? read(key) : "[]"),
     () => "[]",
   );
   const ids = parse(snapshot);

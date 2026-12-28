@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
-import { discountedPrice } from "../src/utils/money.js";
+import { discountedPrice } from "../src/utils/money.ts";
 
 const port = Number(process.env.STORE_FIXTURE_PORT || 4311);
 const media = new Map();

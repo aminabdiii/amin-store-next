@@ -2,7 +2,7 @@ import { categoryTitle } from "@/lib/category-title";
 import { connection } from "next/server";
 import Link from "next/link";
 import { getCategories, publicData, publicList } from "@/lib/public-data";
-import type { Article, Media, Page, Product as ProductData } from "@/lib/contracts";
+import type { Article, Feature, Brand, Faq, Page, Product as ProductData } from "@/lib/contracts";
 import { catalogPath, articlesPath, type Locale } from "@/routing/paths";
 import HeroSection from "@/features/home/HeroSection";
 import Heading from "@/features/home/HeadingSection";
@@ -15,10 +15,6 @@ import ArticleItem from "@/ui/ArticleItem";
 import MediaImage from "@/ui/MediaImage";
 import RefreshError from "@/ui/RefreshError";
 import QuestionAccordion from "@/ui/QuestionAccordion";
-
-type Faq = { id: number; title: string; description: string };
-type Brand = { id: number; title: string; image: Media | null };
-type Feature = Faq & { image: Media | null };
 
 export default async function HomePage({ locale }: { locale: Locale }) {
   const fa = locale === "fa";

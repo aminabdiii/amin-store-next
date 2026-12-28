@@ -1,13 +1,14 @@
 import { usePathname } from "next/navigation";
-import type { ApiFailure } from "@/lib/contracts";
+import { ApiError } from "@/lib/api-error";
 import { catalogMoney } from "../products/catalog-copy";
 import { panelCopy } from "./panel-copy";
 
 export function usePanel() {
   const path = usePathname();
-  const locale = path.startsWith("/fa/") ? "fa" : "en";
+  const locale: "en" | "fa" = path.startsWith("/fa/") ? "fa" : "en";
   const t = panelCopy[locale];
-  function message(error: ApiFailure) {
+  function message(error: unknown) {
+    if (!(error instanceof ApiError)) return t.failed;
     switch (error.code) {
       case "LAST_ADMIN":
       case "SELF_MANAGEMENT":
@@ -43,10 +44,10 @@ export function usePanel() {
     t,
     locale,
     message,
-    page: path.split("/").at(-1),
+    page: path.split("/").at(-1) ?? "",
     number: (value: number) => value.toLocaleString(locale),
     money: (price: string) => catalogMoney(price, locale),
-    date: (value?: string) =>
+    date: (value?: string | null) =>
       value
         ? new Date(value).toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" })
         : t.unknown,

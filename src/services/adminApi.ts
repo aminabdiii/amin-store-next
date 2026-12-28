@@ -1,8 +1,8 @@
 import { request } from "./apiClient";
 import type { Page, Product } from "@/lib/contracts";
 
-type Content = "categories" | "brands" | "features" | "faqs" | "articles";
-type Resource = Content | "orders" | "users" | "reviews" | "inventory" | "products";
+export type Content = "categories" | "brands" | "features" | "faqs" | "articles";
+export type Resource = Content | "orders" | "users" | "reviews" | "inventory" | "products";
 export const privateSearch = (resource: Resource) => ["users", "reviews", "orders"].includes(resource);
 
 export function adminPage<T>(
