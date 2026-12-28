@@ -1,6 +1,20 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source(none);
+@config "../../tailwind.config.js";
+
+@layer base {
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+
+  button:enabled,
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 :root {
   --font-store: var(--font-montserrat), sans-serif;
@@ -67,7 +81,7 @@ html.dark :is(.text-gray-950, .text-gray-900, .text-black) {
 html.dark :is(.text-neutral-500, .text-gray-600, .text-gray-500, .text-gray-400) {
   color: var(--muted);
 }
-html.dark :where(.border, .border-b, .border-t, .border-y, .divide-y > * + *, hr) {
+html.dark :where(.border, .border-b, .border-t, .border-y, .divide-y > :not(:last-child), hr) {
   border-color: var(--line);
 }
 html:lang(fa) {
