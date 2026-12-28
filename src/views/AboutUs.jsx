@@ -6,17 +6,31 @@ export default function AboutUs({ locale }) {
   return (
     <div className="shell page-content grid items-center gap-8 md:grid-cols-2 lg:gap-20">
       <div className="space-y-6">
-        <h1 className="page-title">{fa ? "سلام، من امین هستم." : "Hi, I’m Amin."}</h1>
+        <h1 className="page-title">{fa ? "سلام، من امین عبدی‌ام" : "Hi, I’m Amin Abdi"}</h1>
         <p className="max-w-prose leading-8 text-[var(--muted)]">
           {fa
-            ? "من توسعه‌دهندهٔ فول‌استک هستم. این فروشگاه بخشی از نمونه‌کارهای من در طراحی و پیاده‌سازی تجربهٔ خرید آنلاین است."
-            : "I’m a full-stack developer. I built this storefront as part of my portfolio to explore how design choices shape an online shopping experience."}
+            ? "مهندس نرم‌افزارم. از کشف مسئله تا طراحی و پیاده‌سازی راه‌حل، از تمام مسیر ساخت نرم‌افزار لذت می‌برم."
+            : "I’m a software engineer. I enjoy every part of building software, from figuring out what people need to designing a solution and writing the code."}
         </p>
         <p className="max-w-prose leading-8 text-[var(--muted)]">
-          {fa
-            ? "از نحوهٔ نمایش قیمت‌ها تا انتخاب گزینه‌های محصول در موبایل، به جزئیات طراحی و پیاده‌سازی اهمیت می‌دهم. رابط فروشگاه را با Next.js و Tailwind CSS و سرویس‌های سمت سرور را با NestJS و PostgreSQL ساخته‌ام."
-            : "I care about the details, from how prices are displayed to how you select product options on a phone. I built the storefront with Next.js and Tailwind CSS, and the API with NestJS and PostgreSQL."}
+          {fa ? (
+            <>
+              فروشگاه را با <bdi dir="ltr">Next.js</bdi> و <bdi dir="ltr">NestJS</bdi> ساختم.
+              یکی از چالش‌ها این بود که اگر پاسخ سرور به خریدار نرسید، بتواند دوباره تلاش کند
+              بدون اینکه سفارش تکراری ثبت شود یا موجودی دوباره کم شود.
+            </>
+          ) : (
+            "I built this store with Next.js and NestJS. One challenge was making sure shoppers could retry checkout after a lost connection without placing a second order or deducting stock twice."
+          )}
         </p>
+        <div className="flex flex-wrap gap-5">
+          <a className="underline" href={fa ? "https://aminabdi.vercel.app/fa" : "https://aminabdi.vercel.app"}>
+            {fa ? "نمونه‌کارهای من" : "My portfolio"}
+          </a>
+          <a className="underline" href={fa ? "https://aminabdi.vercel.app/fa#contact" : "https://aminabdi.vercel.app#contact"}>
+            {fa ? "تماس با من" : "Get in touch"}
+          </a>
+        </div>
         <Link className="action" href={catalogPath(locale)}>
           {fa ? "مشاهدهٔ محصولات" : "Browse products"}
         </Link>

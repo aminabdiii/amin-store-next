@@ -24,7 +24,7 @@ export const storeCopy = {
     categories: "دسته‌بندی‌ها",
     deals: "تخفیف‌ها",
     articles: "مقاله‌ها",
-    about: "دربارهٔ ما",
+    about: "دربارهٔ من",
     shoppingCart: "سبد خرید",
     login: "ورود یا ثبت‌نام",
     loading: "در حال بارگیری دسته‌بندی‌ها…",

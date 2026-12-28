@@ -86,3 +86,11 @@ The archived benchmark predates the current UI. Nine measured runs per build on 
 The matching product appeared 43.1 ms sooner in this run. The server-rendered route used more JavaScript and took longer to return its first byte. [Raw samples](benchmarks/catalog-local.json)
 
 A separate Chrome smoke test against an isolated, migrated NestJS/PostgreSQL instance verified registration, in-stock variant selection, checkout, the emptied cart, a pending review and the administrator article editor.
+
+## About the developer
+
+[Amin Abdi](https://aminabdi.vercel.app) · Software Engineer
+
+I built the storefront with Next.js and TanStack Query so shoppers can share a filtered search and keep browsing without reloading the page.
+
+[GitHub](https://github.com/aminabdiii) · [LinkedIn](https://www.linkedin.com/in/amin-abdi-340273349/) · [Telegram](https://t.me/AminAP9) · [Instagram](https://www.instagram.com/aminap27_/) · [Email](mailto:aminabdiii2006@gmail.com) · [Contact](https://aminabdi.vercel.app#contact)
