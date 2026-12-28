@@ -1,25 +1,72 @@
+import { useState, useEffect, useId } from "react";
+import { FiUpload } from "react-icons/fi";
+import MediaImage from "@/ui/MediaImage";
+import { usePanel } from "./usePanel";
+
 const formats = ["image/jpeg", "image/png", "image/webp"];
 
-export default function ImageField({ register, label, name = "image", multiple = false, required = false }) {
+export default function ImageField({
+  register,
+  label,
+  name = "image",
+  multiple = false,
+  required = false,
+  error,
+  current,
+}) {
+  const { t, number } = usePanel();
+  const [images, setImages] = useState([]);
+  const id = useId();
+  useEffect(() => () => images.forEach(({ url }) => URL.revokeObjectURL(url)), [images]);
   return (
-    <label className="grid min-w-0 gap-2 font-semibold">
-      {label}
-      <input
-        type="file"
-        multiple={multiple}
-        accept={formats.join(",")}
-        className="min-h-12 w-full min-w-0 cursor-pointer rounded-xl border p-1 text-sm font-normal file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[var(--soft)] file:px-3 file:py-2 file:font-semibold file:text-[var(--ink)]"
-        {...register(name, {
-          required: required && "Choose an image.",
-          validate(files) {
-            for (const file of files ?? []) {
-              if (!formats.includes(file.type)) return "Choose a JPEG, PNG or WebP image.";
-              if (file.size > 5 * 1024 * 1024) return "Each image must be 5 MB or less.";
-            }
-            return true;
-          },
-        })}
-      />
-    </label>
+    <div className="field">
+      <label htmlFor={id}>
+        {label}
+        {required ? " *" : ""}
+      </label>
+      <div className="image-picker">
+        <FiUpload aria-hidden />
+        <span>{multiple ? t.chooseImages : t.chooseImage}</span>
+        {images.length > 0 && (
+          <bdi className="muted min-w-0 truncate">
+            {images.length === 1 ? images[0].name : number(images.length)}
+          </bdi>
+        )}
+        <input
+          id={id}
+          type="file"
+          multiple={multiple}
+          accept={formats.join(",")}
+          aria-required={required}
+          aria-invalid={!!error}
+          aria-describedby={id + "-hint"}
+          {...register(name, {
+            onChange: (e) =>
+              setImages(
+                [...e.target.files]
+                  .filter((f) => formats.includes(f.type) && f.size <= 5 * 1024 * 1024)
+                  .slice(0, 20)
+                  .map((f) => ({ name: f.name, url: URL.createObjectURL(f) })),
+              ),
+            required: required && t.imageRequired,
+            validate(files) {
+              for (const file of files ?? []) {
+                if (!formats.includes(file.type)) return t.imageFormat;
+                if (file.size > 5 * 1024 * 1024) return t.imageLimit;
+              }
+              return true;
+            },
+          })}
+        />
+      </div>
+      <div id={id + "-hint"}>
+        {error ? <p role="alert">{error.message}</p> : <small>{t.imageHint}</small>}
+      </div>
+      <div className="row-actions empty:hidden">
+        {(images.length ? images.map(({ url }) => url) : current ? [current] : []).map((src) => (
+          <MediaImage key={src} src={src} alt={label} className="size-16 rounded-lg" />
+        ))}
+      </div>
+    </div>
   );
 }

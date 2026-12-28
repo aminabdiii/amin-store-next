@@ -11,6 +11,12 @@ async function login(page: Page, username: "customer" | "admin") {
   await page.getByRole("dialog").getByRole("button", { name: "Continue" }).click();
 }
 
+async function rowAction(page: Page, target: string | RegExp, action: string) {
+  const name = typeof target === "string" ? "Actions · " + target : target;
+  await page.getByRole("button", { name, exact: true }).first().click();
+  await page.getByRole("menuitem", { name: action, exact: true }).click();
+}
+
 test("renders catalog, product, article and metadata without JavaScript", async ({
   browser,
   baseURL,
@@ -86,8 +92,10 @@ test("switches the catalog language without losing the category or active filter
   await expect(page.getByRole("heading", { name: "محصولات", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "منوی فروشگاه" }).click();
   await page.getByRole("button", { name: "دسته‌بندی‌ها" }).click();
-  await page.getByRole("link", { name: "Audio" }).click();
+  await page.getByRole("link", { name: "لوازم صوتی" }).click();
   await expect(page).toHaveURL(/\/fa\/products\/category\/audio$/);
+  await expect(page.locator("h1")).toHaveText("محصولات لوازم صوتی");
+  await expect(page).toHaveTitle(/محصولات لوازم صوتی/);
 
   await page.getByRole("button", { name: "فیلترها", exact: true }).click();
   const filters = page.getByRole("dialog", { name: "فیلترها" });
@@ -114,6 +122,7 @@ test("switches the catalog language without losing the category or active filter
 
   await page.getByRole("link", { name: "English", exact: true }).click();
   await expect(page).toHaveURL(`${baseURL}/products/category/audio${filtered.search}`);
+  await expect(page.locator("h1")).toHaveText("Audio products");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.locator("body")).toHaveCSS("font-family", /montserrat/i);
@@ -127,6 +136,34 @@ test("switches the catalog language without losing the category or active filter
   await page.getByRole("link", { name: "فارسی", exact: true }).click();
   await expect(page).toHaveURL(filtered.href);
   await expect(results.getByRole("link", { name: /Studio Headphones/ })).toBeVisible();
+});
+
+test("keeps the catalog heading compact next to search and sort on desktop", async ({ page }) => {
+  const heading = page.locator("h1");
+  for (const prefix of ["", "/fa"]) {
+    for (const slug of [
+      "audio",
+      "wireless-headphones-and-accessories-".repeat(4) + "audio",
+      "w".repeat(190),
+    ]) {
+      await page.goto(`${prefix}/products/category/${slug}?sort=cheapest`);
+      const name = slug === "audio" ? (prefix ? "لوازم صوتی" : "Audio") : slug.replaceAll("-", " ");
+      const title = prefix ? `محصولات ${name}` : `${name} products`;
+      await expect(heading).toHaveText(title);
+      await expect(heading).toHaveAttribute("title", title);
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [1024, 1324, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        const lines = await heading.evaluate((el) =>
+          Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+        );
+        expect(lines).toBe(slug === "audio" ? 1 : 2);
+        const search = await page.getByRole("searchbox").boundingBox();
+        expect(search?.width).toBeGreaterThan(100);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    }
+  }
 });
 
 test("supports URL filters and keyboard-driven navigation on mobile", async ({ page }) => {
@@ -654,11 +691,11 @@ test("aligns Persian fields, mixed-language product names and navigation on a sm
   await page.getByRole("button", { name: "منوی فروشگاه" }).click();
   const drawer = page.getByRole("dialog", { name: "منوی فروشگاه" });
   await expect(drawer).toBeVisible();
-  const bounds = await drawer.boundingBox();
-  expect(bounds && bounds.x + bounds.width).toBeCloseTo(360, 0);
+  await expect.poll(() => drawer.evaluate((e) => e.getBoundingClientRect().right)).toBeCloseTo(360, 0);
   await drawer.getByRole("link", { name: "خانه" }).click();
   await expect(page).toHaveURL(/\/fa\/home$/);
-  const mark = page.getByRole("banner").locator(".header-inner .brand-mark");
+  await expect(drawer).toBeHidden();
+  const mark = page.getByRole("banner").locator(".header-inner > .wordmark .brand-mark");
   await expect(mark).toBeVisible();
   await expect.poll(() => mark.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0);
 });
@@ -799,14 +836,14 @@ test("keeps existing users visible when another page fails, then retries that pa
   await login(page, "admin");
   await expect(page.getByText("Sample 1")).toBeVisible();
   expect(pages).toEqual([1]);
-  await page.getByRole("button", { name: "Load more" }).click();
+  await page.getByRole("button", { name: "Next page" }).click();
   const failure = page.getByRole("main").getByRole("alert");
   await expect(failure).toBeVisible();
   await expect(failure).toContainText("We couldn't load this page.");
   await expect(page.getByText("Sample 1")).toBeVisible();
   await failure.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("Sample 2")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Next page" })).toBeDisabled();
   expect(pages).toEqual([1, 2, 2]);
 });
 
@@ -903,12 +940,9 @@ test("edits delivery days and submits stock separately on mobile", async ({ page
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/login?returnTo=%2FuserPanel%2Fproducts");
   await login(page, "admin");
-  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Edit product" });
-  const days = dialog.getByRole("spinbutton", { name: "delivery time (days)" });
-  await expect(days).toHaveValue("2");
-  await expect(dialog.getByRole("checkbox", { name: "Sales enabled" })).toBeChecked();
-  const inventory = dialog.getByRole("form", { name: "Variant 41" });
+  await rowAction(page, "Studio Headphones", "Inventory");
+  const stock = page.getByRole("dialog", { name: "Inventory" });
+  const inventory = stock.getByRole("form", { name: "Variant 41" });
   const delta = inventory.getByRole("spinbutton");
   const reason = inventory.getByRole("textbox");
   let adjustments = 0;
@@ -918,6 +952,7 @@ test("edits delivery days and submits stock separately on mobile", async ({ page
     await route.fulfill({ json: { id: 41, stock: 7 } });
   });
   await page.route("**/api/store/admin/products/1", async (route) => {
+    if (route.request().method() === "GET") return route.continue();
     edits++;
     await route.fulfill({ json: { id: 1 } });
   });
@@ -930,11 +965,20 @@ test("edits delivery days and submits stock separately on mobile", async ({ page
   await expect(delta).toHaveValue("");
   await expect(reason).toHaveValue("");
   expect(edits).toBe(0);
+  await stock.getByRole("button", { name: "Close dialog" }).click();
+  await rowAction(page, "Studio Headphones", "Edit");
+  const dialog = page.getByRole("dialog", { name: "Edit product" });
+  await expect(dialog.getByRole("checkbox", { name: "Sales enabled" })).toBeChecked();
+  await expect(dialog.locator("input[name=price]")).toHaveValue("49.95");
+  await expect(dialog.locator("select[name=categoryId]")).toHaveValue("1");
+  await dialog.getByText(/Discount & delivery/).click();
+  const days = dialog.getByRole("spinbutton", { name: /delivery time/i });
+  await expect(days).toHaveValue("2");
   await days.fill("14");
   const update = page.waitForRequest("**/api/store/admin/products/1");
   await dialog.getByRole("button", { name: "Save changes" }).click();
   const payload = (await update).postDataJSON();
-  expect(payload).toMatchObject({ shippingLeadDays: 14, price: "49.95", saleEnabled: true, categoryId: 1 });
+  expect(payload).toEqual({ shippingLeadDays: 14 });
   expect(payload).not.toHaveProperty("options");
   await expect(dialog).toBeHidden();
   expect(adjustments).toBe(1);
@@ -976,7 +1020,7 @@ test("changes a title without rewriting article content and preserves a draft on
   await login(page, "admin");
   await expect(page.getByRole("button", { name: "New article" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Article content" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Edit Listening guide" }).click();
+  await rowAction(page, "Listening guide", "Edit");
   const dialog = page.getByRole("dialog", { name: "Edit article" });
   await expect(dialog.getByRole("textbox", { name: "Article content" })).toBeVisible();
   const title = dialog.getByRole("textbox", { name: "Title", exact: true });
@@ -1028,4 +1072,628 @@ test("guest edits and removal stay local across tabs", async ({ page, context })
   await page.getByRole("button", { name: "Remove item" }).click();
   await expect(second.getByRole("heading", { name: "Your cart is empty" })).toBeVisible();
   expect(writes).toEqual([]);
+});
+
+test("keeps admin searches private across language changes and reactivates a disabled account", async ({
+  page,
+}) => {
+  const account = {
+    id: crypto.randomUUID(),
+    fullName: "Panel sample",
+    username: "sample",
+    role: "CUSTOMER",
+    createdAt: "2026-03-16",
+    active: true,
+  };
+  const reply = () => ({ data: [account], meta: { page: 1, limit: 12, total: 1, totalPages: 1 } });
+  let writes = 0;
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/store/admin/users/search", async (route) => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().postDataJSON()).toMatchObject({
+      search: "sample",
+      role: "CUSTOMER",
+      sort: "name-asc",
+      excludeSelf: "true",
+    });
+    await route.fulfill({ json: reply() });
+  });
+  await page.route("**/api/store/admin/users/" + account.id, async (route) => {
+    writes++;
+    await pending;
+    account.active = route.request().postDataJSON().active;
+    await route.fulfill({ json: account });
+  });
+  await page.goto("/login?returnTo=%2FuserPanel%2Fusers");
+  await login(page, "admin");
+  await page.getByRole("combobox", { name: "Sort by" }).selectOption("name-asc");
+  await page.getByRole("searchbox").fill("sample");
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.locator("select[name=role]").selectOption("CUSTOMER");
+  await page.getByRole("button", { name: "Show results" }).click();
+  const disable = page.getByRole("button", { name: /^Actions · Panel sample/ });
+  await rowAction(page, /^Actions · Panel sample/, "Disable account");
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  expect(writes).toBe(0);
+  await rowAction(page, /^Actions · Panel sample/, "Disable account");
+  await page.getByRole("dialog").getByRole("button", { name: "Disable account" }).click();
+  await expect(disable).toBeDisabled();
+  await disable.evaluate((button) => (button as HTMLButtonElement).click());
+  release();
+  await expect(page.locator("tbody").getByText("Inactive", { exact: true })).toBeVisible();
+  expect(writes).toBe(1);
+  await page.getByRole("link", { name: "فارسی" }).click();
+  await expect(page).toHaveURL(/\/fa\/userPanel\/users\?.*role=CUSTOMER/);
+  expect(page.url()).not.toContain("sample");
+  await page.reload();
+  await expect(page.getByRole("searchbox")).toHaveValue("sample");
+  await rowAction(page, /^عملیات · Panel sample/, "فعال‌سازی حساب");
+  await page.getByRole("dialog").getByRole("button", { name: "فعال‌سازی حساب" }).click();
+  await expect(page.locator("tbody").getByText("فعال", { exact: true })).toBeVisible();
+  expect(writes).toBe(2);
+});
+
+test("releases concurrent order rows independently after conflicts and shows the order snapshot", async ({
+  page,
+}) => {
+  const orders = [81, 82].map((id) => ({
+    id,
+    status: "PLACED",
+    currency: "USD",
+    total: "10.00",
+    createdAt: "2026-01-02",
+    paymentStatus: "NOT_COLLECTED",
+    items: [{ id: 1, title: "Blue speaker", quantity: 2, options: { color: "Ocean" }, netUnitPrice: "5.00" }],
+  }));
+  let reads = 0;
+  await page.route("**/api/store/admin/orders?*", async (route) => {
+    reads++;
+    await route.fulfill({ json: { data: orders, meta: { page: 1, limit: 12, total: 2, totalPages: 1 } } });
+  });
+  const releases = new Map<number, () => void>();
+  await page.route("**/api/store/admin/orders/*/status", async (route) => {
+    const id = Number(new URL(route.request().url()).pathname.split("/").at(-2));
+    await new Promise<void>((resolve) => {
+      releases.set(id, resolve);
+    });
+    await route.fulfill({ status: 409, json: { code: "INVALID_TRANSITION" } });
+  });
+  await page.goto("/login?returnTo=%2FuserPanel%2FallPurchases");
+  await login(page, "admin");
+  await page
+    .getByRole("button", { name: /^Details · Order/ })
+    .first()
+    .click();
+  await expect(page.getByText("Ocean").first()).toBeVisible();
+  await expect(page.getByText(/Unit price.*5.00.*Line total.*10.00/).first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  const advance = (id: number) => page.getByRole("button", { name: "Actions · #" + id });
+  for (const id of [81, 82]) {
+    await rowAction(page, "#" + id, "Processing");
+    await page.getByRole("dialog").getByRole("button", { name: "Update status" }).click();
+    await expect(advance(id)).toBeDisabled();
+  }
+  await expect.poll(() => releases.size).toBe(2);
+  releases.get(82)!();
+  await expect(advance(82)).toBeEnabled();
+  await expect(advance(81)).toBeDisabled();
+  releases.get(81)!();
+  await expect(advance(81)).toBeEnabled();
+  expect(reads).toBeGreaterThanOrEqual(3);
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(2);
+});
+
+test("blocks conflicting review actions during approval and supports a retry", async ({ page }) => {
+  let writes = 0;
+  const row = {
+    id: 31,
+    user: { fullName: "Sample reviewer" },
+    productId: 3,
+    rating: 5,
+    content: "Accurate sound",
+    createdAt: "2026-02-01",
+    approved: false,
+  };
+  await page.route("**/api/store/admin/reviews?*", (route) =>
+    route.fulfill({ json: { data: [row], meta: { page: 1, limit: 12, total: 1, totalPages: 1 } } }),
+  );
+  let release!: () => void;
+  const pending = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route("**/api/store/admin/reviews/31", async (route) => {
+    writes++;
+    await pending;
+    if (writes === 1) return route.fulfill({ status: 503, json: { code: "API_UNAVAILABLE" } });
+    row.approved = true;
+    await route.fulfill({ json: row });
+  });
+  await page.goto("/login?returnTo=%2FuserPanel%2Fcomments");
+  await login(page, "admin");
+  const approve = page.getByRole("button", { name: "Actions · #31" });
+  const confirm = page.getByRole("dialog").getByRole("button", { name: "Approve" });
+  await rowAction(page, "#31", "Approve");
+  await confirm.click();
+  await expect(approve).toBeDisabled();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  release();
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  await rowAction(page, "#31", "Approve");
+  await confirm.click();
+  await expect(page.locator("tbody").getByText("Approved", { exact: true })).toBeVisible();
+  expect(writes).toBe(2);
+});
+
+test("protects a product draft on Back, localizes validation and retries only failed image uploads", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/login?returnTo=%2FuserPanel%2Fproducts");
+  await login(page, "admin");
+  await page.getByRole("link", { name: "فارسی" }).click();
+  await page.getByRole("button", { name: "محصول جدید" }).click();
+  const form = page.getByRole("dialog", { name: "محصول جدید" });
+  const create = form.getByRole("button", { name: "ایجاد" });
+  await create.click();
+  const title = form.locator("[name=title]");
+  await expect(title).toBeFocused();
+  await expect(title).toHaveAttribute("aria-invalid", "true");
+  await title.fill("دوربین آزمایشی");
+  await page.goBack();
+  await page.getByRole("button", { name: "ادامه ویرایش" }).click();
+  await expect(title).toHaveValue("دوربین آزمایشی");
+  await form.locator("select[name=categoryId]").selectOption("1");
+  await form.locator("input[name=price]").fill("15.25");
+  await form.locator("input[name=image]").setInputFiles("tests/media/audio.webp");
+  await form.getByRole("button").filter({ hasText: "گالری" }).click();
+  await form.locator("input[name=gallery]").setInputFiles("tests/media/watches.webp");
+  await form.getByRole("button").filter({ hasText: "ویژگی‌ها" }).click();
+  await form.getByRole("button", { name: "افزودن ویژگی" }).click();
+  await form.locator("input[name='options.0.name']").fill("color");
+  await form.locator("input[name='options.0.values']").fill("قرمز، آبی");
+  let uploads = 0;
+  await page.route("**/api/store/media/images", async (route) => {
+    uploads++;
+    if (uploads === 2) return route.fulfill({ status: 503, json: { code: "API_UNAVAILABLE" } });
+    await route.fulfill({ json: { id: "image-" + uploads } });
+  });
+  await page.route("**/api/store/admin/products", (route) => route.fulfill({ json: { id: 1 } }));
+  await create.click();
+  await expect(form.getByRole("alert")).toBeVisible();
+  const sent = page.waitForRequest("**/api/store/admin/products");
+  await create.click();
+  expect((await sent).postDataJSON()).toMatchObject({
+    options: [{ name: "color", values: ["قرمز", "آبی"] }],
+    imageIds: ["image-1", "image-3"],
+  });
+  await expect(form).toBeHidden();
+  expect(uploads).toBe(3);
+});
+
+test("guards localized management and keeps the original query through sign-in", async ({ page }) => {
+  await page.goto("/fa/userPanel/users?active=false&page=2");
+  await expect(page).toHaveURL(/fa\/login\?returnTo=%2Ffa%2FuserPanel%2Fusers%3Factive%3Dfalse%26page%3D2/);
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(page).toHaveURL(/login\?returnTo=%2FuserPanel%2Fusers%3Factive%3Dfalse%26page%3D2/);
+  await login(page, "customer");
+  await expect(page).toHaveURL(/\/userPanel\/accountDetails$/);
+  await page.goto("/fa/userPanel/inventory");
+  await expect(page).toHaveURL(/\/fa\/userPanel\/accountDetails$/);
+  expect((await page.request.get("/api/store/admin/overview")).status()).toBe(403);
+});
+
+test("keeps a filtered inventory row locked until an uncertain adjustment is reconciled", async ({
+  page,
+}) => {
+  let writes = 0;
+  let release!: () => void;
+  const wait = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route("**/api/store/admin/variants/41/inventory", async (route) => {
+    writes++;
+    await wait;
+    await route.abort("failed");
+  });
+  await page.goto("/login?returnTo=%2FuserPanel%2Fproducts");
+  await login(page, "admin");
+  await rowAction(page, "Studio Headphones", "Inventory");
+  const dialog = page.getByRole("dialog");
+  const row = dialog.getByRole("form", { name: "Variant 41" });
+  const other = dialog.getByRole("form", { name: "Variant 42" });
+  await row.getByRole("spinbutton").fill("3");
+  await row.getByRole("textbox").fill("Warehouse receipt");
+  await row.getByRole("button", { name: "Apply" }).click();
+  const search = dialog.getByRole("searchbox");
+  await search.fill("White");
+  await expect(row).toBeHidden();
+  await expect(other.getByRole("spinbutton")).toBeEnabled();
+  await search.clear();
+  await expect(row.getByRole("spinbutton")).toBeDisabled();
+  release();
+  await expect(row.getByRole("alert")).toBeVisible();
+  await search.fill("White");
+  await search.clear();
+  await expect(row.getByRole("spinbutton")).toBeDisabled();
+  await row.getByRole("button", { name: "Refresh stock" }).click();
+  await expect(row.getByRole("spinbutton")).toBeEnabled();
+  await expect(row.getByRole("spinbutton")).toHaveValue("");
+  expect(writes).toBe(1);
+});
+
+test("discards open admin confirmations on logout in a second tab", async ({ page, context }) => {
+  let writes = 0;
+  page.on("request", (r) => {
+    if (r.method() === "PATCH" && r.url().includes("/admin/users/")) writes++;
+  });
+  await page.goto("/login?returnTo=%2FuserPanel%2Fusers");
+  await login(page, "admin");
+  const other = await context.newPage();
+  await other.goto("/userPanel/accountDetails");
+  await rowAction(page, /^Actions ·/, "Disable account");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await other.getByRole("button", { name: "Logout", exact: true }).click();
+  await other.getByRole("dialog").getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/login\?returnTo=/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(writes).toBe(0);
+});
+
+test("preserves stored commas and protects a title edit on Escape", async ({ page }) => {
+  const product = await (await page.request.get(fixture + "/products/1")).json();
+  product.options[0].values = [
+    { id: 1, value: "1,000" },
+    { id: 2, value: "2,000" },
+  ];
+  await page.route("**/api/store/admin/products?*", (route) =>
+    route.fulfill({ json: { data: [product], meta: { page: 1, limit: 12, totalPages: 1, total: 1 } } }),
+  );
+  await page.route("**/api/store/admin/products/1", (route) => route.fulfill({ json: product }));
+  await page.goto("/login?returnTo=%2FuserPanel%2Fproducts");
+  await login(page, "admin");
+  await rowAction(page, "Studio Headphones", "Edit");
+  const form = page.getByRole("dialog", { name: "Edit product" });
+  const title = form.locator("[name=title]");
+  await expect(title).toBeInViewport();
+  await title.fill("Studio");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Keep editing" }).click();
+  await expect(title).toHaveValue("Studio");
+  await form.getByRole("button").filter({ hasText: "Options & variants" }).click();
+  await form.getByRole("button", { name: "Add option" }).click();
+  await form.locator("input[name='options.1.name']").fill("size");
+  await form.locator("input[name='options.1.values']").fill("M، L");
+  const sent = page.waitForRequest("**/api/store/admin/products/1");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  expect((await sent).postDataJSON()).toEqual({
+    title: "Studio",
+    options: [
+      { name: "color", values: ["1,000", "2,000"] },
+      { name: "size", values: ["M", "L"] },
+    ],
+  });
+});
+
+test("returns to the localized login without a discard prompt after a password change", async ({ page }) => {
+  await page.goto("/login?returnTo=%2FuserPanel%2FaccountDetails");
+  await login(page, "customer");
+  await page.getByRole("link", { name: "فارسی" }).click();
+  await page.getByRole("button", { name: "تغییر رمز عبور" }).click();
+  const form = page.getByRole("dialog");
+  const next = crypto.randomUUID();
+  await form.locator("[name=currentPassword]").fill(password);
+  await form.locator("[name=password]").fill(next);
+  await form.locator("[name=confirmPassword]").fill(next);
+  let prompts = 0;
+  page.on("dialog", async (d) => {
+    prompts++;
+    await d.dismiss();
+  });
+  await page.route("**/api/store/auth/password", async (route) => {
+    await page.request.post("/api/store/auth/logout", { headers: { origin: new URL(page.url()).origin } });
+    await route.fulfill({ json: { success: true } });
+  });
+  await form.getByRole("button", { name: "ذخیره رمز جدید" }).click();
+  await expect(page).toHaveURL(/fa\/login\?returnTo=%2Ffa%2FuserPanel%2FaccountDetails/);
+  expect(prompts).toBe(0);
+});
+
+test("uses a compact filter dialog and keyboard actions without shifting admin rows", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/login?returnTo=%2FuserPanel%2Fproducts");
+  await login(page, "admin");
+  await page.getByRole("link", { name: "فارسی" }).click();
+  await expect(page).toHaveURL(/fa\/userPanel\/products$/);
+  const first = page.locator("tbody tr").first();
+  await expect(first).toBeVisible();
+  const top = () => first.evaluate((e) => e.getBoundingClientRect().top);
+  const before = await top();
+  const open = page.getByRole("button", { name: "فیلترها", exact: true });
+  await open.click();
+  const drawer = page.getByRole("dialog", { name: "فیلترها" });
+  await expect(drawer.getByRole("button", { name: "بستن فیلترها" })).toBeFocused();
+  expect(await top()).toBe(before);
+  const category = drawer.locator("select[name=category]");
+  await category.selectOption({ label: "لوازم صوتی" });
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await open.click();
+  await expect(category).toHaveValue("");
+  await category.selectOption("audio");
+  const show = drawer.getByRole("button", { name: "نمایش نتایج" });
+  await drawer.locator("[name=minPrice]").fill("۴۰");
+  await drawer.locator("[name=maxPrice]").fill("۳۰");
+  await show.click();
+  await expect(drawer.getByRole("alert")).toBeVisible();
+  await drawer.locator("[name=maxPrice]").fill("۶۰٫۵");
+  await show.click();
+  await expect(open).toBeFocused();
+  await expect(page).toHaveURL(/minPrice=40&maxPrice=60.5/);
+  await expect(first).toBeVisible();
+  expect((await top()) - before).toBeLessThan(72);
+  await expect(page.getByRole("group", { name: "فیلترهای فعال" })).toContainText("لوازم صوتی");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole("button", { name: "پاک کردن فیلترها" }).click();
+  await expect(page).toHaveURL(/\/products$/);
+  await expect(page.getByRole("group", { name: "فیلترهای فعال" })).toHaveCount(0);
+  const trigger = first.getByRole("button", { name: /^عملیات/ });
+  await expect(trigger).toBeEnabled();
+  await trigger.press("ArrowUp");
+  const items = page.getByRole("menuitem");
+  await expect(items.last()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const width = await first
+    .locator("td")
+    .last()
+    .evaluate((e) => e.getBoundingClientRect().width);
+  expect(width).toBeLessThanOrEqual(82);
+  await trigger.click();
+  await page.locator("h1").click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+});
+
+test("edits and clears a Persian category title without changing the English title or slug", async ({
+  page,
+}) => {
+  await page.goto("/login?returnTo=%2FuserPanel%2Fcategories");
+  await login(page, "admin");
+  const category = "/products/category/cameras";
+  const check = async (text: string) => {
+    await page.goto("/fa" + category);
+    await expect(page.locator("h1")).toHaveText("محصولات " + text);
+    await expect(page).toHaveTitle(new RegExp(text));
+  };
+  const edit = async (title: string) => {
+    await page.goto("/userPanel/categories");
+    await rowAction(page, "Cameras", "Edit");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.locator("[name=title]")).toHaveValue("Cameras");
+    await dialog.getByLabel("Persian title").fill(title);
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  await check("Cameras");
+  await edit("دوربین");
+  try {
+    await check("دوربین");
+    await page.goto(category);
+    await expect(page.locator("h1")).toHaveText("Cameras products");
+  } finally {
+    await edit("");
+  }
+  await check("Cameras");
+});
+
+test("keeps inventory details in a separate dialog and restores focus without resizing rows", async ({
+  page,
+}) => {
+  await page.route("**/api/store/admin/inventory?*", (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          {
+            id: 17,
+            productId: 1,
+            productTitle: "Studio Headphones",
+            variantId: 34,
+            options: { color: "Ocean" },
+            delta: 8,
+            actorId: crypto.randomUUID(),
+            type: "ADJUSTMENT",
+            reason: "Factory delivery",
+            createdAt: "2026-03-16T17:15:00Z",
+          },
+        ],
+        meta: { page: 1, limit: 12, total: 1, totalPages: 1 },
+      },
+    }),
+  );
+  await page.goto("/login?returnTo=%2FuserPanel%2Finventory");
+  await login(page, "admin");
+  for (const [width, locale] of [
+    [1440, "en"],
+    [320, "fa"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 750 });
+    if (locale === "fa") await page.getByRole("link", { name: "فارسی" }).click();
+    const row = page.locator("tbody tr").first();
+    const trigger = row.getByRole("button", { name: locale === "fa" ? /^جزئیات/ : /^Details/ });
+    await expect(trigger).toBeVisible();
+    const height = () => row.evaluate((e) => e.getBoundingClientRect().height);
+    const original = await height();
+    await trigger.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Factory delivery");
+    await expect(dialog).toContainText("Ocean");
+    await expect(dialog.getByRole("button")).toBeFocused();
+    expect(await height()).toBe(original);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    expect(await height()).toBe(original);
+  }
+});
+
+test("opens long content and review details without growing the table row", async ({ page }) => {
+  const text =
+    "آزمون نظر مشتری\n" + "A".repeat(420) + "\n" + "Stock and delivery details. ".repeat(20) + "End of note.";
+  const meta = { page: 1, limit: 12, total: 1, totalPages: 1 };
+  await page.route("**/api/store/admin/faqs?*", (route) =>
+    route.fulfill({ json: { meta, data: [{ id: 10, title: "Delivery", description: text }] } }),
+  );
+  const review = {
+    user: { fullName: "Fixture customer" },
+    productId: 2,
+    approved: false,
+    rating: 3,
+    createdAt: "2026-03-16",
+  };
+  await page.route("**/api/store/admin/reviews?*", (route) =>
+    route.fulfill({
+      json: {
+        meta: { ...meta, total: 2 },
+        data: [
+          { ...review, id: 12, content: text },
+          { ...review, id: 13, content: "Good." },
+        ],
+      },
+    }),
+  );
+  await page.goto("/login?returnTo=%2FuserPanel%2Ffaqs");
+  await login(page, "admin");
+  const row = page.locator("tbody tr").first();
+  const details = row.getByRole("button", { name: /^Details ·/ });
+  await expect(details).toBeVisible();
+  const height = () => row.evaluate((el) => el.getBoundingClientRect().height);
+  const original = await height();
+  await details.click();
+  await expect(page.getByRole("dialog")).toContainText("End of note.");
+  expect(await height()).toBe(original);
+  await page.keyboard.press("Escape");
+  await expect(details).toBeFocused();
+  for (const [width, lang] of [
+    [1440, "en"],
+    [320, "fa"],
+  ] as const) {
+    const fa = lang === "fa";
+    await page.setViewportSize({ width, height: 750 });
+    await page.goto((fa ? "/fa" : "") + "/userPanel/comments");
+    const trigger = row.locator(".row-menu > button");
+    await expect(trigger).toBeVisible();
+    const preview = row.locator("td").first().locator("p").last();
+    await expect(preview).not.toContainText("End of note.");
+    expect(await preview.evaluate((e) => e.getBoundingClientRect().height)).toBeLessThanOrEqual(40);
+    const original = await height();
+    await trigger.click();
+    const read = page.getByRole("menuitem", { name: fa ? "جزئیات" : "Details" });
+    await read.click();
+    const dialog = page.getByRole("dialog");
+    const content = dialog.getByRole("region");
+    await expect(content).toBeVisible();
+    expect(await content.textContent()).toBe(text);
+    expect(
+      await content.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight > el.clientHeight),
+    ).toBe(true);
+    await content.press("End");
+    await expect.poll(() => content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await height()).toBe(original);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.locator("tbody tr").last().locator(".row-menu > button").click();
+    await read.click();
+    await expect(content).toHaveText("Good.");
+    await dialog.getByRole("button").click();
+  }
+});
+
+test("uses a shared hamburger drawer on mobile and the sidebar on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 518, height: 949 });
+  await page.goto("/login?returnTo=%2FuserPanel%2Fusers");
+  await login(page, "admin");
+  await page.getByRole("link", { name: "فارسی" }).click();
+  const button = page.getByRole("button", { name: "منوی مدیریت" });
+  await expect(page.locator(".panel-nav")).toBeHidden();
+  await expect(page.locator(".panel select:not([name])").first()).toHaveAccessibleName("مرتب‌سازی");
+  await button.press("Enter");
+  const drawer = page.getByRole("dialog", { name: "منوی مدیریت" });
+  await expect(drawer.getByRole("button", { name: "بستن منو" })).toBeFocused();
+  await expect(drawer.locator("a[aria-current=page]")).toHaveText("کاربران");
+  await expect.poll(() => drawer.evaluate((e) => e.getBoundingClientRect().right)).toBe(518);
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+  await button.click();
+  await drawer.getByRole("link", { name: "محصولات", exact: true }).click();
+  await expect(page).toHaveURL(/fa\/userPanel\/products$/);
+  await expect(drawer).toBeHidden();
+  await button.click();
+  await drawer.getByRole("link", { name: "حساب من", exact: true }).click();
+  await expect(page).toHaveURL(/fa\/userPanel\/account$/);
+  await page.getByRole("link", { name: "English", exact: true }).click();
+  const account = page.getByRole("button", { name: "Account menu" });
+  await account.click();
+  const menu = page.getByRole("dialog", { name: "Account menu" });
+  await expect(menu.getByRole("link", { name: "Profile & security" })).toBeVisible();
+  await expect.poll(() => menu.evaluate((e) => e.getBoundingClientRect().left)).toBe(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(menu).toBeHidden();
+  await expect(account).toBeHidden();
+  await expect(page.locator(".panel-nav")).toBeVisible();
+  const identity = page.locator(".panel-identity");
+  const avatar = identity.locator("svg");
+  await expect(avatar).toHaveCSS("width", "24px");
+  await expect(avatar).toHaveCSS("height", "24px");
+  await expect(avatar).toHaveCSS("color", await identity.evaluate((el) => getComputedStyle(el).color));
+});
+
+test("slides the navigation drawer in and out from the inline start and respects reduced motion", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [path, sign] of [
+    ["/fa/products", 1],
+    ["/products", -1],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(path);
+    const trigger = page.locator(".menu-trigger");
+    const drawer = page.locator(".store-drawer");
+    await drawer.evaluate((el) => {
+      el.addEventListener("transitionrun", (event) => {
+        if ((event as TransitionEvent).propertyName !== "transform") return;
+        const slide = el
+          .getAnimations()
+          .find(
+            (animation) => animation instanceof CSSTransition && animation.transitionProperty === "transform",
+          );
+        if (!slide || !(slide.effect instanceof KeyframeEffect)) return;
+        const keyframes = slide.effect.getKeyframes();
+        const [start, end] = keyframes.map((k) => String(k.transform));
+        const offset = start === "none" ? end : start;
+        el.setAttribute(
+          start === "none" ? "data-exit-side" : "data-entry-side",
+          offset.includes("-") ? "-1" : "1",
+        );
+      });
+    });
+    await trigger.click();
+    await expect(drawer).toHaveAttribute("data-entry-side", String(sign));
+    await expect(drawer).toHaveCSS("transform", "none");
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveAttribute("data-exit-side", String(sign));
+    await expect(trigger).toBeFocused();
+    await expect(drawer).toBeHidden();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await trigger.click();
+    await expect(drawer).toBeVisible();
+    expect(await drawer.evaluate((e) => e.getAnimations().length)).toBe(0);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  }
 });

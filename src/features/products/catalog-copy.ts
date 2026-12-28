@@ -6,12 +6,6 @@ const faNumber = new Intl.NumberFormat("fa");
 const faPrice = new Intl.NumberFormat("fa", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const faPercent = new Intl.NumberFormat("fa", { style: "percent" });
 
-export function catalogTitle(locale: Locale, category?: string) {
-  const name = category?.replaceAll("-", " ");
-  if (locale === "fa") return name ? `محصولات ${name}` : "محصولات";
-  return name ? `${name} products` : "Products";
-}
-
 export function catalogMoney(value: string, locale: Locale) {
   if (locale === "en") return `$${formatMoney(value)}`;
   return `${faPrice.format(value as `${number}`)} دلار`;

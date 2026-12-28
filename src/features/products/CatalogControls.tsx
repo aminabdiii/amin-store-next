@@ -3,9 +3,6 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import {
   HiAdjustmentsHorizontal,
-  HiArrowsUpDown,
-  HiChevronDown,
-  HiMagnifyingGlass,
   HiXMark,
   HiOutlineCube,
   HiOutlineTag,
@@ -15,6 +12,8 @@ import { catalogPriceRange, catalogSort, priceParams } from "@/lib/catalog-query
 import type { Locale } from "@/routing/paths";
 import { useCatalogSearch } from "@/routing/useCatalogSearch";
 import { catalogCopy, catalogMoney, catalogPriceInput, type CatalogCopy } from "./catalog-copy";
+import { ListToolbar, FilterDrawer } from "@/ui/ListControls";
+import controls from "@/ui/listControls.module.css";
 import Toggle from "@/ui/Toggle";
 import styles from "./catalog.module.css";
 
@@ -206,7 +205,7 @@ export default function CatalogControls({
 
   const filterCount = activeFilters.length + Number(!!priceLabel);
   const badge = filterCount > 0 && (
-    <span className={styles.badge} aria-hidden>
+    <span className={controls.badge} aria-hidden>
       {filterCount.toLocaleString(locale)}
     </span>
   );
@@ -234,19 +233,31 @@ export default function CatalogControls({
   return (
     <>
       <div className={`shell page-content ${styles.catalog}`}>
-        <h1 className="page-title">{title}</h1>
-        <div className={styles.toolbar}>
-          <form
-            role="search"
-            className={styles.search}
-            onSubmit={(event) => {
-              event.preventDefault();
+        <div className={styles.catalogHeader}>
+          <h1 className="page-title" title={title}>
+            {title}
+          </h1>
+          <ListToolbar
+            withSidebar
+            copy={copy}
+            dialog={dialog}
+            badge={badge}
+            onSearch={() => {
               if (!composing) submitSearch(draft);
             }}
+            onClear={
+              draft || params.has("s")
+                ? () => {
+                    setDraft("");
+                    submitSearch("");
+                    searchInput.current?.focus();
+                  }
+                : undefined
+            }
+            sorts={copy.sorts}
+            sort={catalogSort(params.get("sort"))}
+            onSort={(value) => updateParams((next) => next.set("sort", value))}
           >
-            <button type="submit" aria-label={copy.search}>
-              <HiMagnifyingGlass size={22} aria-hidden />
-            </button>
             <input
               ref={searchInput}
               type="search"
@@ -262,53 +273,11 @@ export default function CatalogControls({
                 setComposing(false);
               }}
             />
-            {(draft || params.has("s")) && (
-              <button
-                type="button"
-                aria-label={copy.clearSearch}
-                onClick={() => {
-                  setDraft("");
-                  submitSearch("");
-                  searchInput.current?.focus();
-                }}
-              >
-                <HiXMark size={20} aria-hidden="true" />
-              </button>
-            )}
-          </form>
-
-          <button
-            type="button"
-            className={styles.filterButton}
-            aria-label={copy.filters}
-            aria-haspopup="dialog"
-            onClick={() => dialog.current?.showModal()}
-          >
-            <HiAdjustmentsHorizontal size={20} aria-hidden />
-            {copy.filters} {badge}
-          </button>
-          <label className={styles.sort}>
-            <span className="sr-only">{copy.sortBy}</span>
-            <HiArrowsUpDown size={18} aria-hidden />
-            <select
-              value={catalogSort(params.get("sort"))}
-              onChange={(event) => {
-                const sort = event.currentTarget.value;
-                updateParams((next) => next.set("sort", sort));
-              }}
-            >
-              {Object.entries(copy.sorts).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <HiChevronDown size={16} aria-hidden />
-          </label>
+          </ListToolbar>
         </div>
 
         <aside className={styles.sidebar}>
-          <h2 className={styles.filterTitle}>
+          <h2 className={controls.filterTitle}>
             <HiAdjustmentsHorizontal aria-hidden /> {copy.filters} {badge}
           </h2>
           {filterFields()}
@@ -316,14 +285,14 @@ export default function CatalogControls({
 
         <section aria-label={copy.results} aria-busy={pending} className={styles.results}>
           {filterCount > 0 && (
-            <div role="group" aria-label={copy.activeFilters} className={styles.applied}>
+            <div role="group" aria-label={copy.activeFilters} className={controls.applied}>
               {activeFilters.map((param) => {
                 const name = copy.filterLabels[param][params.get(param) === "true" ? 0 : 1];
                 return (
                   <button
                     key={param}
                     type="button"
-                    className={styles.chip}
+                    className={controls.chip}
                     aria-label={copy.removeFilter(name)}
                     onClick={() => updateParams((next) => next.delete(param))}
                   >
@@ -335,7 +304,7 @@ export default function CatalogControls({
               {priceLabel && (
                 <button
                   type="button"
-                  className={styles.chip}
+                  className={controls.chip}
                   aria-label={copy.removePrice(priceLabel)}
                   onClick={() => updateParams(clearPrice)}
                 >
@@ -343,7 +312,7 @@ export default function CatalogControls({
                   <HiXMark size={16} aria-hidden="true" />
                 </button>
               )}
-              <button type="button" className={styles.reset} onClick={clearFilters}>
+              <button type="button" className={controls.reset} onClick={clearFilters}>
                 {copy.clearFilters}
               </button>
             </div>
@@ -355,41 +324,9 @@ export default function CatalogControls({
         </section>
       </div>
 
-      <dialog
-        ref={dialog}
-        aria-label={copy.filters}
-        className={styles.drawer}
-        onClick={(event) => {
-          if (event.target === dialog.current) dialog.current?.close();
-        }}
-      >
-        <div>
-          <div className={styles.drawerHeading}>
-            <h2 className={styles.filterTitle}>
-              <HiAdjustmentsHorizontal aria-hidden /> {copy.filters} {badge}
-            </h2>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={copy.closeFilters}
-              onClick={() => dialog.current?.close()}
-            >
-              <HiXMark aria-hidden />
-            </button>
-          </div>
-          {filterFields(drawerForm)}
-          <div className={styles.drawerFooter}>
-            {filterCount > 0 && (
-              <button className={styles.reset} onClick={clearFilters}>
-                {copy.clearFilters}
-              </button>
-            )}
-            <button className="action grow" type="submit" form={drawerForm} value="show">
-              {copy.showResults}
-            </button>
-          </div>
-        </div>
-      </dialog>
+      <FilterDrawer copy={copy} dialog={dialog} badge={badge} formId={drawerForm} onClear={clearFilters}>
+        {filterFields(drawerForm)}
+      </FilterDrawer>
     </>
   );
 }

@@ -1,6 +1,1 @@
-import { redirect } from "next/navigation";
-import { panelPath } from "@/routing/paths";
-
-export default function PanelIndex() {
-  redirect(panelPath());
-}
+export { PanelIndex as default } from "@/features/UserPanel/UserPanel";

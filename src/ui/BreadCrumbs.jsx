@@ -1,3 +1,4 @@
+import { categoryTitle } from "@/lib/category-title";
 import { catalogPath } from "../routing/paths";
 import { FiChevronRight } from "react-icons/fi";
 import Link from "next/link";
@@ -15,8 +16,8 @@ export default function BreadCrumbs({ title, category, locale = "en" }) {
       {category && (
         <>
           <FiChevronRight className="shrink-0 rtl:rotate-180" />
-          <Link className="hover:underline" href={catalogPath(locale, category.slug ?? category)}>
-            {category.title ?? category}
+          <Link className="hover:underline" href={catalogPath(locale, category.slug)}>
+            <bdi>{categoryTitle(category, locale)}</bdi>
           </Link>
         </>
       )}

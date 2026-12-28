@@ -1,16 +1,15 @@
 import { AUTH_EVENT } from "./authSession";
 import { guestKey } from "./guestCart";
-const privateKeys = new Set([
-  "cart",
-  "purchases",
-  "allPurchases",
-  "allUser",
-  "userRole",
-  "comments",
-  "admin-products",
-]);
+const privateKeys = new Set(["cart", "purchases", "admin", "userRole", "comments"]);
 export function bindAuthCache(client) {
   const onChange = () => {
+    try {
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith("panel-search.")) sessionStorage.removeItem(key);
+      }
+    } catch {
+      /* Storage may be disabled. */
+    }
     client.cancelQueries({
       predicate: (query) => query.queryKey[0] === "user" || privateKeys.has(query.queryKey[0]),
     });

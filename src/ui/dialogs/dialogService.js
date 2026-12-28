@@ -17,6 +17,12 @@ export const dialogStore = {
     return () => listeners.delete(listener);
   },
   getSnapshot: () => requests[0] ?? null,
+  cancelAll() {
+    const pending = requests;
+    requests = [];
+    for (const request of pending) request.resolve(false);
+    notify();
+  },
   settle(request, confirmed) {
     if (requests[0] !== request) return;
     requests = requests.slice(1);

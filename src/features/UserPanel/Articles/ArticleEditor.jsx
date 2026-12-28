@@ -1,3 +1,4 @@
+import { usePanel } from "../usePanel";
 import { useId, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import {
@@ -41,6 +42,7 @@ function ToolbarButton({ children, icon: Icon, label, active, ...props }) {
 }
 
 function ArticleEditor({ value = "", onChange }) {
+  const { t, number } = usePanel();
   const [initialHtml] = useState(() => (typeof document === "undefined" ? value : prepareArticleHtml(value)));
   const id = useId();
   const [linkOpen, setLinkOpen] = useState(false);
@@ -55,7 +57,7 @@ function ArticleEditor({ value = "", onChange }) {
       attributes: {
         role: "textbox",
         dir: "auto",
-        "aria-label": "Article content",
+        "aria-label": t.articleContent,
         "aria-multiline": "true",
         class: "ck-content article-editor-content",
       },
@@ -66,7 +68,7 @@ function ArticleEditor({ value = "", onChange }) {
     },
   });
 
-  if (!editor) return <p role="status">Loading editor…</p>;
+  if (!editor) return <p role="status">{t.editorLoadingeditor}</p>;
 
   const applyLink = () => {
     const url = linkUrl.trim();
@@ -74,30 +76,30 @@ function ArticleEditor({ value = "", onChange }) {
     if ((url ? chain.setLink({ href: url }) : chain.unsetLink()).run()) {
       setLinkOpen(false);
       setLinkError("");
-    } else setLinkError("Enter a valid link URL.");
+    } else setLinkError(t.editorEnteravalidlinkURL);
   };
 
   return (
     <div className="article-editor">
-      <div className="article-editor-toolbar" role="group" aria-label="Article formatting">
-        <div className="article-editor-toolgroup" role="group" aria-label="History">
+      <div className="article-editor-toolbar" role="group" aria-label={t.editorArticleformatting}>
+        <div className="article-editor-toolgroup" role="group" aria-label={t.editorHistory}>
           <ToolbarButton
-            label="Undo"
+            label={t.editorUndo}
             icon={LuUndo2}
             disabled={!editor.can().undo()}
             onClick={() => editor.chain().focus().undo().run()}
           />
           <ToolbarButton
-            label="Redo"
+            label={t.editorRedo}
             icon={LuRedo2}
             disabled={!editor.can().redo()}
             onClick={() => editor.chain().focus().redo().run()}
           />
         </div>
-        <div className="article-editor-toolgroup" role="group" aria-label="Text style">
+        <div className="article-editor-toolgroup" role="group" aria-label={t.editorTextstyle}>
           <select
-            aria-label="Heading"
-            title="Heading"
+            aria-label={t.editorHeading}
+            title={t.editorHeading}
             className="article-editor-heading"
             value={editor.getAttributes("heading").level || "paragraph"}
             onChange={(event) => {
@@ -109,62 +111,62 @@ function ArticleEditor({ value = "", onChange }) {
               ).run();
             }}
           >
-            <option value="paragraph">Paragraph</option>
+            <option value="paragraph">{t.editorParagraph}</option>
             {[1, 2, 3, 4, 5, 6].map((level) => (
               <option key={level} value={level}>
-                Heading {level}
+                {t.editorHeading} {number(level)}
               </option>
             ))}
           </select>
         </div>
-        <div className="article-editor-toolgroup" role="group" aria-label="Text formatting">
+        <div className="article-editor-toolgroup" role="group" aria-label={t.editorTextformatting}>
           <ToolbarButton
-            label="Bold"
+            label={t.editorBold}
             icon={LuBold}
             active={editor.isActive("bold")}
             onClick={() => editor.chain().focus().toggleBold().run()}
           />
           <ToolbarButton
-            label="Italic"
+            label={t.editorItalic}
             icon={LuItalic}
             active={editor.isActive("italic")}
             onClick={() => editor.chain().focus().toggleItalic().run()}
           />
           <ToolbarButton
-            label="Underline"
+            label={t.editorUnderline}
             icon={LuUnderline}
             active={editor.isActive("underline")}
             onClick={() => editor.chain().focus().toggleUnderline().run()}
           />
           <ToolbarButton
-            label="Highlight"
+            label={t.editorHighlight}
             icon={LuHighlighter}
             active={editor.isActive("highlight")}
             onClick={() => editor.chain().focus().toggleHighlight().run()}
           />
         </div>
-        <div className="article-editor-toolgroup" role="group" aria-label="Lists and blocks">
+        <div className="article-editor-toolgroup" role="group" aria-label={t.editorListsandblocks}>
           <ToolbarButton
-            label="Numbered list"
+            label={t.editorNumberedlist}
             icon={LuListOrdered}
             active={editor.isActive("orderedList")}
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
           />
           <ToolbarButton
-            label="Block quote"
+            label={t.editorBlockquote}
             icon={LuQuote}
             active={editor.isActive("blockquote")}
             onClick={() => editor.chain().focus().toggleBlockquote().run()}
           />
           <ToolbarButton
-            label="Horizontal line"
+            label={t.editorHorizontalline}
             icon={LuMinus}
             onClick={() => editor.chain().focus().setHorizontalRule().run()}
           />
         </div>
-        <div className="article-editor-toolgroup" role="group" aria-label="Insert">
+        <div className="article-editor-toolgroup" role="group" aria-label={t.editorInsert}>
           <ToolbarButton
-            label="Link"
+            label={t.editorLink}
             icon={LuLink}
             active={editor.isActive("link")}
             aria-expanded={linkOpen}
@@ -176,7 +178,7 @@ function ArticleEditor({ value = "", onChange }) {
             }}
           />
           <ToolbarButton
-            label="Insert table"
+            label={t.editorInserttable}
             icon={LuTable2}
             onClick={() =>
               editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
@@ -185,33 +187,33 @@ function ArticleEditor({ value = "", onChange }) {
         </div>
       </div>
       {editor.isActive("table") && (
-        <div className="article-editor-tabletools" role="group" aria-label="Table editing">
+        <div className="article-editor-tabletools" role="group" aria-label={t.editorTableediting}>
           <span className="article-editor-context-label">
             <LuTable2 aria-hidden="true" />
-            Table
+            {t.editorTable}
           </span>
           <ToolbarButton
-            label="Add row"
+            label={t.editorAddrow}
             icon={LuBetweenHorizontalStart}
             onClick={() => editor.chain().focus().addRowAfter().run()}
           />
           <ToolbarButton
-            label="Add column"
+            label={t.editorAddcolumn}
             icon={LuBetweenVerticalStart}
             onClick={() => editor.chain().focus().addColumnAfter().run()}
           />
           <ToolbarButton
-            label="Delete row"
+            label={t.editorDeleterow}
             icon={LuTableRowsSplit}
             onClick={() => editor.chain().focus().deleteRow().run()}
           />
           <ToolbarButton
-            label="Delete column"
+            label={t.editorDeletecolumn}
             icon={LuTableColumnsSplit}
             onClick={() => editor.chain().focus().deleteColumn().run()}
           />
           <ToolbarButton
-            label="Delete table"
+            label={t.editorDeletetable}
             icon={LuTrash2}
             onClick={() => editor.chain().focus().deleteTable().run()}
           />
@@ -219,7 +221,7 @@ function ArticleEditor({ value = "", onChange }) {
       )}
       {linkOpen && (
         <div id={`${id}-link`} className="article-editor-link">
-          <label htmlFor={`${id}-url`}>Link URL</label>
+          <label htmlFor={`${id}-url`}>{t.editorLinkURL}</label>
           <input
             id={`${id}-url`}
             type="text"
@@ -242,11 +244,11 @@ function ArticleEditor({ value = "", onChange }) {
               }
             }}
           />
-          <ToolbarButton label="Apply link" icon={LuCheck} onClick={applyLink}>
-            Apply
+          <ToolbarButton label={t.editorApplylink} icon={LuCheck} onClick={applyLink}>
+            {t.editorApply}
           </ToolbarButton>
           <ToolbarButton
-            label="Remove link"
+            label={t.editorRemovelink}
             icon={LuUnlink}
             onClick={() => {
               editor.chain().focus().extendMarkRange("link").unsetLink().run();
@@ -254,7 +256,7 @@ function ArticleEditor({ value = "", onChange }) {
             }}
           />
           <ToolbarButton
-            label="Close link editor"
+            label={t.editorCloselinkeditor}
             icon={LuX}
             onClick={() => {
               setLinkOpen(false);

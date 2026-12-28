@@ -2,21 +2,16 @@ import { request, allPages } from "./apiClient";
 export function getCommentsByProductIdApi({ productId }) {
   return allPages(`/products/${productId}/reviews`, { auth: false });
 }
-export function getAllComments({ pageParam, COMMENTS_PER_PAGE }) {
-  return request("/admin/reviews", {
-    query: { page: pageParam, limit: COMMENTS_PER_PAGE },
-  });
-}
 export function insertCommentApi({ productId, content, rating }) {
   return request("/reviews", {
     method: "POST",
     body: { productId: Number(productId), content, rating: Number(rating) },
   });
 }
-export function confirmUserCommentApi({ id }) {
+export function moderateReview(id, approved) {
   return request(`/admin/reviews/${id}`, {
     method: "PATCH",
-    body: { approved: true },
+    body: { approved },
   });
 }
 export function deleteCommentApi({ id }) {

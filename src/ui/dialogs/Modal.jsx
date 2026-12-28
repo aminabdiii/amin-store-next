@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { FiX } from "react-icons/fi";
-export default function Modal({ title, onClose, children, wide = false }) {
+export default function Modal({ title, onClose, children, wide = false, locale = "en" }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -25,7 +25,12 @@ export default function Modal({ title, onClose, children, wide = false }) {
         {wide && (
           <div className="mb-5 flex items-center justify-between border-b pb-3">
             <h2 className="text-xl font-semibold">{title}</h2>
-            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={onClose}>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={locale === "fa" ? "بستن" : "Close dialog"}
+              onClick={onClose}
+            >
               <FiX />
             </button>
           </div>

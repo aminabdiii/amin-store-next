@@ -169,6 +169,13 @@ async function handler(request: NextRequest, { params }: RouteContext<"/api/stor
         if (segments[2]) revalidatePath(prefix + "/articles/" + segments[2]);
       }
     }
+    if (response.ok && request.method !== "GET" && segments[0] === "admin") {
+      const resource = segments[1];
+      if (["features", "faqs", "brands", "categories"].includes(resource)) {
+        revalidateTag(resource, { expire: 0 });
+      }
+      if (resource === "products") revalidateTag("sitemap-products", { expire: 0 });
+    }
     return outgoing;
   } catch {
     return failure(503, "API_UNAVAILABLE", "This service is temporarily unavailable. Please try again.");
