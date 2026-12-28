@@ -9,6 +9,8 @@ const endpoints = [
   [/^\/users\/me$/, "GET PATCH", "private"],
   [/^\/media\/(avatar|images)$/, "POST", "private"],
   [/^\/cart$/, "GET DELETE", "private"],
+  [/^\/cart\/preview$/, "POST", "public"],
+  [/^\/cart\/merge$/, "POST", "private"],
   [/^\/cart\/items$/, "POST", "private"],
   [/^\/cart\/items\/\d+$/, "PATCH DELETE", "private"],
   [/^\/orders$/, "GET POST", "private"],

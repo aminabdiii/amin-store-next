@@ -1,7 +1,4 @@
 import { request } from "./apiClient";
-export function getUserCartItems() {
-  return request("/cart");
-}
 export function addItemToCartApi({ variantId, quantity = 1 }) {
   return request("/cart/items", {
     method: "POST",

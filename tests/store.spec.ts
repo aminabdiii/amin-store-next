@@ -311,7 +311,7 @@ test("filters by payable price, returns after login and places an order for a se
   const results = page.getByRole("region", { name: "Product results" });
   await expect(results.getByText("1 product", { exact: true })).toBeVisible();
   await results.getByRole("link", { name: /Studio Headphones/ }).click();
-  await page.getByRole("link", { name: "First log in" }).click();
+  await page.goto("/login?returnTo=%2Fproducts%2F1");
   await expect(page).toHaveURL(/returnTo=%2Fproducts%2F1/);
   const loginResponse = page.waitForResponse((response) => response.url().endsWith("/auth/login"));
   await login(page, "customer");
@@ -389,7 +389,7 @@ test("keeps the filtered catalog, variant and purchase in the selected language"
   await page.getByRole("link", { name: "فارسی", exact: true }).click();
   await expect(page).toHaveURL(/\/fa\/products\/1\?option-1=White$/);
 
-  await page.getByRole("link", { name: "ابتدا وارد شوید" }).click();
+  await page.goto("/fa/login?returnTo=%2Ffa%2Fproducts%2F1%3Foption-1%3DWhite");
   await expect(page).toHaveURL(/\/fa\/login\?returnTo=%2Ffa%2Fproducts%2F1%3Foption-1%3DWhite$/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.getByRole("textbox", { name: "نشانی ایمیل" }).fill("customer@example.test");
@@ -454,13 +454,27 @@ test("keeps the filtered catalog, variant and purchase in the selected language"
   await expect(orderCard.getByText("۴۴٫۹۶ دلار", { exact: true })).toBeVisible();
 });
 
-test("guards Persian cart and order history and returns to the cart after registration", async ({
+test("guards Persian order history and merges the guest cart after registration", async ({
   page,
   baseURL,
 }) => {
   await page.goto("/fa/userPanel/purchases");
   await expect(page).toHaveURL(/\/fa\/login\?returnTo=%2Ffa%2FuserPanel%2Fpurchases$/);
+  await page.goto("/fa/products/1?option-1=Black");
+  await page.getByRole("button", { name: "افزودن به سبد" }).click();
+  await page.getByRole("button", { name: "افزایش تعداد" }).click();
+  const key = "amin-store.guest-cart.v1";
+  await expect
+    .poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "{}").items, key))
+    .toEqual([{ variantId: 41, quantity: 2 }]);
+  await page.evaluate((k) => {
+    const cart = JSON.parse(localStorage.getItem(k)!);
+    cart.items[0].price = 0;
+    localStorage.setItem(k, JSON.stringify(cart));
+  }, key);
   await page.goto("/fa/cart");
+  await expect(page.getByText("جمع محصول: ۸۹٫۹۲ دلار")).toBeVisible();
+  await page.getByRole("link", { name: "ورود و ادامه خرید" }).click();
   await expect(page).toHaveURL(/\/fa\/login\?returnTo=%2Ffa%2Fcart$/);
   await page.getByRole("link", { name: "ساخت حساب کاربری" }).click();
   await expect(page).toHaveURL(/\/fa\/sign-in\?returnTo=%2Ffa%2Fcart$/);
@@ -476,7 +490,9 @@ test("guards Persian cart and order history and returns to the cart after regist
   await page.getByRole("button", { name: "ثبت‌نام", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "باشه" }).click();
   await expect(page).toHaveURL(`${baseURL}/fa/cart`);
-  await expect(page.getByRole("heading", { name: "سبد خرید شما خالی است" })).toBeVisible();
+  await expect(page.getByText("جمع محصول: ۸۹٫۹۲ دلار")).toBeVisible();
+  await expect(page.getByRole("button", { name: "ثبت سفارش", exact: true })).toBeEnabled();
+  expect(await page.evaluate((k) => localStorage.getItem(k) === null, key)).toBe(true);
   await page.goto("/fa/login?returnTo=%2Ffa%2Fsign-in");
   await expect(page).toHaveURL(`${baseURL}/fa/home`);
 });
@@ -680,7 +696,7 @@ test("keeps the active deals link, Persian filters and price results in sync acr
   await expect(grid).toBeVisible();
 });
 
-test("blocks ordering through a quantity write and refresh, then retries a lost reply once", async ({
+test("blocks ordering through an optimistic quantity write, then retries a lost reply once", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -700,32 +716,42 @@ test("blocks ordering through a quantity write and refresh, then retries a lost 
   await expect(submit).toBeEnabled();
 
   let releasePatch!: () => void;
-  let releaseRead!: () => void;
+  let reads = 0;
   const patch = new Promise<void>((resolve) => {
     releasePatch = resolve;
-  });
-  const read = new Promise<void>((resolve) => {
-    releaseRead = resolve;
   });
   await page.route("**/api/store/cart/items/41", async (route) => {
     await patch;
     await route.continue();
   });
   await page.route("**/api/store/cart", async (route) => {
-    await read;
+    reads++;
     await route.continue();
   });
   const writing = page.waitForRequest("**/api/store/cart/items/41");
-  const reading = page.waitForRequest("**/api/store/cart");
+
   await page.getByRole("button", { name: "Increase quantity" }).click();
   await writing;
   await expect(submit).toBeDisabled();
-  releasePatch();
-  await reading;
-  await expect(submit).toBeDisabled();
-  releaseRead();
+
   await expect(page.getByText(/Line total:.*89\.92/)).toBeVisible();
+  releasePatch();
   await expect(submit).toBeEnabled();
+  expect(reads).toBe(0);
+
+  await page.route(
+    "**/api/store/cart/items/41",
+    (route) =>
+      route.fulfill({
+        status: 409,
+        json: { code: "INSUFFICIENT_STOCK", message: "Insufficient stock" },
+      }),
+    { times: 1 },
+  );
+  await page.getByRole("button", { name: "Increase quantity" }).click();
+  await expect(page.getByText("Could not save your cart change.")).toBeVisible();
+  await expect(submit).toBeEnabled();
+  await expect(page.getByText(/Line total:.*89\.92/)).toBeVisible();
 
   let originalOrder: number | undefined;
   await page.route(
@@ -983,4 +1009,23 @@ test("changes a title without rewriting article content and preserves a draft on
   await form.getByRole("button", { name: "Publish article" }).click();
   await expect(form.getByText("Enter an article title.")).toBeVisible();
   await expect(form.getByText("Choose an image.")).toBeVisible();
+});
+
+test("guest edits and removal stay local across tabs", async ({ page, context }) => {
+  const writes: string[] = [];
+  context.on("request", (req) => {
+    if (req.url().includes("/api/store/cart/items")) writes.push(req.method());
+  });
+  await page.goto("/products/1?option-1=Black");
+  await page.getByRole("button", { name: "Add to cart" }).click();
+  await expect(page.getByRole("button", { name: "Increase quantity" })).toBeEnabled();
+  const second = await context.newPage();
+  await second.goto("/cart");
+  await expect(second.getByText(/Line total:.*44\.96/)).toBeVisible();
+  await page.getByRole("button", { name: "Increase quantity" }).click();
+  await expect(second.getByText(/Line total:.*89\.92/)).toBeVisible();
+  await page.getByRole("button", { name: "Decrease quantity" }).click();
+  await page.getByRole("button", { name: "Remove item" }).click();
+  await expect(second.getByRole("heading", { name: "Your cart is empty" })).toBeVisible();
+  expect(writes).toEqual([]);
 });

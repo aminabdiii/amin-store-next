@@ -126,6 +126,7 @@ for (const [username, role] of [
 const tokens = new Map();
 const refreshes = new Map();
 const carts = new Map();
+const merges = new Set();
 const orders = new Map();
 let rotateCount = 0;
 let unhealthy = false;
@@ -251,6 +252,41 @@ createServer(async (req, res) => {
   if (path.endsWith("/views")) return json(204);
   if (["/faqs", "/brands", "/features"].includes(path)) return page([]);
 
+  function setItem(cart, variantId, data) {
+    const selected = products.find((p) => p.variants.some((v) => v.id === variantId));
+    const variant = selected?.variants.find((v) => v.id === variantId);
+    const quantity = data.quantity;
+    if (!selected?.isAvailable || !Number.isInteger(quantity) || quantity < 1 || quantity > variant.stock)
+      return false;
+    const netUnitPrice = discountedPrice(selected.price, selected.discount);
+    cart.set(variantId, {
+      id: variantId,
+      variantId,
+      productId: selected.id,
+      title: selected.title,
+      imageUrl: selected.images[0].url,
+      options: variant.options,
+      quantity,
+      price: selected.price,
+      netUnitPrice,
+      lineTotal: ((Number(netUnitPrice.replace(".", "")) * quantity) / 100).toFixed(2),
+      discount: selected.discount,
+      isAvailable: true,
+      stock: variant.stock,
+    });
+    return true;
+  }
+  if (path === "/cart/preview") {
+    const rows = new Map();
+    for (const item of (await body()).items) setItem(rows, item.variantId, item);
+    const cartItems = [...rows.values()];
+    return json(201, {
+      cartItems,
+      total: cartItems.reduce((sum, item) => sum + Number(item.lineTotal), 0).toFixed(2),
+      currency: "USD",
+      requiresResolution: false,
+    });
+  }
   const session = tokens.get(req.headers.authorization?.replace(/^Bearer /, ""));
   if (!session) return error(401, "INVALID_TOKEN");
   const { user, accessToken, refreshToken } = session;
@@ -273,36 +309,20 @@ createServer(async (req, res) => {
   if (path === "/reviews") return json(201, { approved: false });
 
   const cart = carts.get(user.id) ?? new Map();
+  if (path === "/cart/merge") {
+    const { mergeId, items } = await body();
+    if (!merges.has(mergeId)) {
+      for (const { variantId, quantity } of items)
+        setItem(cart, variantId, { quantity: quantity + (cart.get(variantId)?.quantity ?? 0) });
+      merges.add(mergeId);
+      carts.set(user.id, cart);
+    }
+  }
   if (path.startsWith("/cart/items") && (method === "POST" || method === "PATCH")) {
     const data = await body();
     const variantId = method === "POST" ? data.variantId : Number(path.split("/").at(-1));
-    const selected = products.find((p) => p.variants.some((v) => v.id === variantId));
-    const variant = selected?.variants.find((v) => v.id === variantId);
-    const quantity = data.quantity;
-    if (
-      !selected?.isAvailable ||
-      !Number.isInteger(quantity) ||
-      quantity < 1 ||
-      quantity > variant.stock ||
-      (method === "POST" && Object.keys(data).length !== 2)
-    )
+    if ((method === "POST" && Object.keys(data).length !== 2) || !setItem(cart, variantId, data))
       return error(400, "INVALID_VARIANT");
-    const netUnitPrice = discountedPrice(selected.price, selected.discount);
-    cart.set(variantId, {
-      id: variantId,
-      variantId,
-      productId: selected.id,
-      title: selected.title,
-      imageUrl: selected.images[0].url,
-      options: variant.options,
-      quantity,
-      price: selected.price,
-      netUnitPrice,
-      lineTotal: ((Number(netUnitPrice.replace(".", "")) * quantity) / 100).toFixed(2),
-      discount: selected.discount,
-      isAvailable: true,
-      stock: variant.stock,
-    });
     carts.set(user.id, cart);
   } else if (method === "DELETE" && path.startsWith("/cart")) {
     if (path.startsWith("/cart/items/")) cart.delete(Number(path.split("/").at(-1)));
@@ -314,7 +334,13 @@ createServer(async (req, res) => {
     2,
   );
   if (path.startsWith("/cart"))
-    return json(200, { cartItems: items, total, currency: "USD", requiresResolution: false });
+    return json(200, {
+      merged: path === "/cart/merge",
+      cartItems: items,
+      total,
+      currency: "USD",
+      requiresResolution: false,
+    });
 
   if (path === "/orders") {
     const history = orders.get(user.id) || [];

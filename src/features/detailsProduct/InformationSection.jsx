@@ -1,13 +1,13 @@
 import Select from "@/ui/Select";
 import { useEffect, useRef } from "react";
-import { FiShoppingBag, FiLogIn } from "react-icons/fi";
+import { FiShoppingBag } from "react-icons/fi";
 import FavoriteButton from "../UserPanel/favoriteList/FavoriteButton";
 import ShareButton from "../../ui/ShareButton";
-import Link from "next/link";
+
 import { useSearchParams } from "next/navigation";
-import { authPath, productPath } from "../../routing/paths";
+import { discountedPrice } from "../../utils/money";
 import { useUpdateProductView } from "./useUpdateProductView";
-import { useAddItemToCart } from "../cart/useAddItemToCart";
+import { useCartWrite } from "../cart/useCartWrite";
 import { useGetUserCartItems } from "../cart/useGetUserCartItems";
 import { selectVariant } from "../../utils/variants";
 import PriceSection from "./PriceSection";
@@ -16,9 +16,9 @@ function InformationSection({ product, userId, locale }) {
   const { discount, price, title, description, options = [], variants = [], isAvailable } = product;
   const persian = locale === "fa";
   const search = useSearchParams();
-  const query = search.size ? `?${search}` : "";
-  const { addToCart, isPending } = useAddItemToCart(locale);
-  const { cartProducts, busy, error, refetch } = useGetUserCartItems();
+
+  const { mutate, isPending } = useCartWrite(locale);
+  const { cartProducts, busy, itemBusy, error, refetch } = useGetUserCartItems();
   const { productViewUpdater } = useUpdateProductView();
   const viewedId = useRef();
   useEffect(() => {
@@ -40,12 +40,39 @@ function InformationSection({ product, userId, locale }) {
   }
   const variant = selectVariant(variants, selection);
   const inCart = variant && cartProducts?.cartItems.some((item) => item.variantId === variant.id);
-  const canAdd = isAvailable && variant?.stock > 0 && !!cartProducts && !busy && !error && !inCart;
+  const canAdd =
+    isAvailable &&
+    variant?.stock > 0 &&
+    !!cartProducts &&
+    !cartProducts.requiresResolution &&
+    !itemBusy(variant.id) &&
+    !error &&
+    !inCart;
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (userId && canAdd) addToCart({ variantId: variant.id, quantity: 1 });
+        if (!canAdd) return;
+        const netUnitPrice = discountedPrice(price, discount);
+        mutate({
+          action: "add",
+          variantId: variant.id,
+          quantity: 1,
+          item: {
+            variantId: variant.id,
+            productId: product.id,
+            title,
+            quantity: 1,
+            price,
+            discount,
+            netUnitPrice,
+            lineTotal: netUnitPrice,
+            stock: variant.stock,
+            isAvailable: true,
+            options: variant.options,
+            imageUrl: product.images[0]?.url ?? null,
+          },
+        });
       }}
       className="flex min-w-0 flex-col gap-6 md:py-4 lg:py-10"
     >
@@ -96,46 +123,37 @@ function InformationSection({ product, userId, locale }) {
       )}
       <div className="flex flex-wrap gap-3">
         <div className="grid grow">
-          {userId ? (
-            error ? (
-              <div role="alert">
-                <p>{persian ? "سبد خرید بارگیری نشد." : "Your cart couldn't be loaded."}</p>
-                <button
-                  className="action secondary mt-2"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => refetch()}
-                >
-                  {persian ? "تلاش دوباره" : "Try again"}
-                </button>
-              </div>
-            ) : inCart ? (
-              <CounterSection
+          {error ? (
+            <div role="alert">
+              <p>{persian ? "سبد خرید بارگیری نشد." : "Your cart couldn't be loaded."}</p>
+              <button
+                className="action secondary mt-2"
+                type="button"
                 disabled={busy}
-                cartProducts={cartProducts}
-                variantId={variant.id}
-                locale={locale}
-              />
-            ) : (
-              <button type="submit" className="action" disabled={!canAdd} aria-busy={isPending}>
-                <FiShoppingBag />
-                {isAvailable
-                  ? persian
-                    ? "افزودن به سبد"
-                    : "Add to cart"
-                  : persian
-                    ? "ناموجود"
-                    : "Out of stock"}
+                onClick={() => refetch()}
+              >
+                {persian ? "تلاش دوباره" : "Try again"}
               </button>
-            )
+            </div>
+          ) : inCart ? (
+            <CounterSection
+              mutate={mutate}
+              disabled={itemBusy(variant.id)}
+              cartProducts={cartProducts}
+              variantId={variant.id}
+              locale={locale}
+            />
           ) : (
-            <Link
-              href={authPath("/login", productPath(product.id, locale) + query, locale)}
-              className="action"
-            >
-              <FiLogIn />
-              {persian ? "ابتدا وارد شوید" : "First log in"}
-            </Link>
+            <button type="submit" className="action" disabled={!canAdd} aria-busy={isPending}>
+              <FiShoppingBag />
+              {isAvailable
+                ? persian
+                  ? "افزودن به سبد"
+                  : "Add to cart"
+                : persian
+                  ? "ناموجود"
+                  : "Out of stock"}
+            </button>
           )}
         </div>
         <ShareButton title={title} locale={locale} />

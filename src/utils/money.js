@@ -11,3 +11,9 @@ export function formatMoney(value) {
 export function discountedPrice(value, discount = 0) {
   return decimal((cents(value) * BigInt(100 - Number(discount)) + 50n) / 100n);
 }
+export function lineAmount(unitPrice, quantity) {
+  return decimal(cents(unitPrice) * BigInt(quantity));
+}
+export function cartAmount(items) {
+  return decimal(items.reduce((sum, item) => sum + cents(item.lineTotal), 0n));
+}
